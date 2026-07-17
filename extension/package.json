@@ -1,0 +1,57 @@
+{
+  "name": "yani-ai",
+  "displayName": "Yani AI",
+  "description": "The official VS Code extension shell for Yani AI.",
+  "version": "0.0.1",
+  "publisher": "yani-ai",
+  "license": "UNLICENSED",
+  "private": true,
+  "packageManager": "npm@11.8.0",
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "ai",
+    "developer-tools",
+    "yani"
+  ],
+  "activationEvents": [
+    "onCommand:yaniAI.showStatus"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "yaniAI.showStatus",
+        "title": "Show Status",
+        "category": "Yani AI"
+      }
+    ]
+  },
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "build": "npm run check && npm run test && npm run package",
+    "check": "npm run typecheck && npm run lint",
+    "compile": "npm run package",
+    "lint": "eslint \"src/**/*.ts\" --max-warnings=0",
+    "package": "node esbuild.mjs --production",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "vscode:prepublish": "npm run build",
+    "watch": "node esbuild.mjs --watch"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.96.0",
+    "esbuild": "^0.25.0",
+    "eslint": "^9.0.0",
+    "typescript": "^5.7.0",
+    "typescript-eslint": "^8.0.0",
+    "vitest": "^3.0.0"
+  }
+}

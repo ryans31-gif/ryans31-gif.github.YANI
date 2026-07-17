@@ -1,0 +1,52 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+.venv/
+venv/
+dist/
+build/
+
+# Node.js
+node_modules/
+*.tsbuildinfo
+coverage/
+.vite/
+frontend/dist/
+extension/dist/
+extension/out/
+*.vsix
+
+# Editors and operating systems
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/settings.json
+!.vscode/tasks.json
+
+# Logs and temporary files
+*.log
+logs/
+tmp/
+.tmp/
+
+# Docker and local data
+.docker/
+postgres-data/

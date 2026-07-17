@@ -1,0 +1,54 @@
+"""FastAPI presentation adapter construction."""
+
+from dataclasses import dataclass
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from starlette.types import Lifespan
+
+from yani_backend.application.services import ReadinessService
+from yani_backend.presentation.api.routers import api_router
+
+
+@dataclass(frozen=True, slots=True)
+class ApiConfig:
+    """Framework-facing configuration supplied by the composition root."""
+
+    title: str
+    version: str
+    api_prefix: str
+    cors_origins: tuple[str, ...]
+    docs_enabled: bool
+
+
+def create_http_app(
+    *,
+    config: ApiConfig,
+    readiness_service: ReadinessService,
+    lifespan: Lifespan[FastAPI],
+) -> FastAPI:
+    """Create the HTTP adapter from already-wired application dependencies."""
+    docs_url = "/docs" if config.docs_enabled else None
+    redoc_url = "/redoc" if config.docs_enabled else None
+    openapi_url = "/openapi.json" if config.docs_enabled else None
+    app = FastAPI(
+        title=config.title,
+        version=config.version,
+        docs_url=docs_url,
+        redoc_url=redoc_url,
+        openapi_url=openapi_url,
+        lifespan=lifespan,
+    )
+    app.state.readiness_service = readiness_service
+
+    if config.cors_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=list(config.cors_origins),
+            allow_credentials=True,
+            allow_methods=["*"],
+            allow_headers=["*"],
+        )
+
+    app.include_router(api_router, prefix=config.api_prefix)
+    return app
