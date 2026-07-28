@@ -23,6 +23,7 @@ build/
 node_modules/
 *.tsbuildinfo
 coverage/
+test-results/
 .vite/
 frontend/dist/
 extension/dist/
