@@ -153,9 +153,7 @@ class RedisPluginEventBus:
         ]
         if not message_ids:
             return []
-        claimed = await self.redis.xclaim(
-            self.stream, group, consumer, min_idle_ms, message_ids
-        )
+        claimed = await self.redis.xclaim(self.stream, group, consumer, min_idle_ms, message_ids)
         return self._decode_entries(claimed)
 
     async def acknowledge(self, group: str, message_id: str) -> int:
