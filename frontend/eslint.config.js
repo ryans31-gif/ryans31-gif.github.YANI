@@ -27,7 +27,7 @@ export default tseslint.config(
       ...reactHooks.configs.flat.recommended.rules,
       "react-refresh/only-export-components": [
         "error",
-        { allowConstantExport: true },
+        { allowConstantExport: true, allowExportNames: ["useAuth", "useSettings"] },
       ],
       "@typescript-eslint/consistent-type-imports": [
         "error",

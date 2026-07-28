@@ -6,7 +6,22 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.types import Lifespan
 
-from yani_backend.application.services import ReadinessService
+from yani_backend.application.execution.manager import ExecutionManager
+from yani_backend.application.orchestrator import ConversationOrchestrator
+from yani_backend.application.ports.security import AccessTokenServicePort, PasswordHasherPort
+from yani_backend.application.services import (
+    ApprovalService,
+    ContextService,
+    ConversationService,
+    ExecutionService,
+    IdentityService,
+    MessageService,
+    ProjectService,
+    ReadinessService,
+)
+from yani_backend.application.services.memory_service import MemoryService
+from yani_backend.presentation.api.errors import register_exception_handlers
+from yani_backend.presentation.api.middleware import RequestIdMiddleware
 from yani_backend.presentation.api.routers import api_router
 
 
@@ -25,6 +40,18 @@ def create_http_app(
     *,
     config: ApiConfig,
     readiness_service: ReadinessService,
+    access_token_service: AccessTokenServicePort,
+    password_hasher: PasswordHasherPort,
+    conversation_service: ConversationService,
+    message_service: MessageService,
+    context_service: ContextService,
+    conversation_orchestrator: ConversationOrchestrator,
+    identity_service: IdentityService,
+    project_service: ProjectService,
+    execution_service: ExecutionService,
+    approval_service: ApprovalService,
+    execution_manager: ExecutionManager,
+    memory_service: MemoryService,
     lifespan: Lifespan[FastAPI],
 ) -> FastAPI:
     """Create the HTTP adapter from already-wired application dependencies."""
@@ -40,6 +67,20 @@ def create_http_app(
         lifespan=lifespan,
     )
     app.state.readiness_service = readiness_service
+    app.state.access_token_service = access_token_service
+    app.state.password_hasher = password_hasher
+    app.state.conversation_service = conversation_service
+    app.state.message_service = message_service
+    app.state.context_service = context_service
+    app.state.conversation_orchestrator = conversation_orchestrator
+    app.state.identity_service = identity_service
+    app.state.project_service = project_service
+    app.state.execution_service = execution_service
+    app.state.approval_service = approval_service
+    app.state.execution_manager = execution_manager
+    app.state.memory_service = memory_service
+
+    register_exception_handlers(app)
 
     if config.cors_origins:
         app.add_middleware(
@@ -49,6 +90,8 @@ def create_http_app(
             allow_methods=["*"],
             allow_headers=["*"],
         )
+
+    app.add_middleware(RequestIdMiddleware)
 
     app.include_router(api_router, prefix=config.api_prefix)
     return app

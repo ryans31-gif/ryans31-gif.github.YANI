@@ -2,7 +2,7 @@ name: yani-ai
 
 services:
   database:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-yani}
@@ -19,6 +19,7 @@ services:
       retries: 10
 
   backend:
+    image: yani-ai-backend:local
     build:
       context: ./backend
       target: runtime
@@ -27,16 +28,49 @@ services:
       YANI_APP_ENV: development
       YANI_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-yani}:${POSTGRES_PASSWORD:-change-me}@database:5432/${POSTGRES_DB:-yani}
       YANI_CORS_ORIGINS: '["http://localhost:${FRONTEND_PORT:-3000}"]'
+      YANI_JWT_SECRET_KEY: ${YANI_JWT_SECRET_KEY:-development-only-change-me-at-least-32-chars}
+      AI_PROVIDER: ${AI_PROVIDER:-mock}
+      AI_BASE_URL: ${AI_BASE_URL:-https://api.openai.com/v1}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-mock-engineer-v1}
+      AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-30}
+      AI_MAX_OUTPUT_TOKENS: ${AI_MAX_OUTPUT_TOKENS:-2048}
+      AI_TEMPERATURE: ${AI_TEMPERATURE:-0.2}
+      YANI_EXECUTION_RUNNER: ${YANI_EXECUTION_RUNNER:-mock}
+      YANI_EXECUTION_WORKSPACE_ROOT: ${YANI_EXECUTION_WORKSPACE_ROOT:-.}
+      YANI_EXECUTION_LOCAL_ENABLED: ${YANI_EXECUTION_LOCAL_ENABLED:-false}
+      YANI_EXECUTION_DOCKER_IMAGE: ${YANI_EXECUTION_DOCKER_IMAGE:-yani-ai-backend:local}
+      YANI_EXECUTION_APPROVED_IMAGES: ${YANI_EXECUTION_APPROVED_IMAGES:-["yani-ai-backend:local"]}
+      MEMORY_VECTOR_STORE: ${MEMORY_VECTOR_STORE:-pgvector}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-mock}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-yani-mock-embedding-v1}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-64}
+      EMBEDDING_BATCH_SIZE: ${EMBEDDING_BATCH_SIZE:-32}
+      EMBEDDING_TIMEOUT_SECONDS: ${EMBEDDING_TIMEOUT_SECONDS:-30}
+      YANI_MEMORY_VECTOR_STORE: ${MEMORY_VECTOR_STORE:-pgvector}
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     depends_on:
       database:
         condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
       interval: 10s
       timeout: 5s
       retries: 5
+
+  migrations:
+    image: yani-ai-backend:local
+    restart: "no"
+    environment:
+      YANI_APP_ENV: development
+      YANI_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-yani}:${POSTGRES_PASSWORD:-change-me}@database:5432/${POSTGRES_DB:-yani}
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      database:
+        condition: service_healthy
 
   frontend:
     build:

@@ -42,7 +42,12 @@ async def test_readiness_fails_when_database_is_unavailable(
     response = await client.get("/api/v1/health/ready")
 
     assert response.status_code == 503
-    assert response.json() == {"detail": "Service is not ready"}
+    problem = response.json()
+    assert problem["status"] == 503
+    assert problem["code"] == "http_503"
+    assert problem["detail"] == "Service is not ready"
+    assert response.headers["content-type"] == "application/problem+json"
+    assert response.headers["x-request-id"] == problem["request_id"]
 
 
 async def test_database_is_disposed_after_application_lifespan(

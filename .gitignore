@@ -27,6 +27,7 @@ coverage/
 frontend/dist/
 extension/dist/
 extension/out/
+extension/.vscode-test/
 *.vsix
 
 # Editors and operating systems
@@ -46,6 +47,7 @@ Thumbs.db
 logs/
 tmp/
 .tmp/
+.run/
 
 # Docker and local data
 .docker/

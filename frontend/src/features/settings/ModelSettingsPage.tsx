@@ -1,0 +1,12 @@
+import { useQuery } from "@tanstack/react-query";
+
+import { useSettings } from "@/features/settings/SettingsProvider";
+import { apiRequest } from "@/shared/api/http-client";
+import type { ModelInfo } from "@/shared/types/api";
+import { EmptyState, ErrorState, LoadingState } from "@/shared/ui/AsyncState";
+
+export function ModelSettingsPage() {
+  const { settings, updateSettings } = useSettings();
+  const models = useQuery({ queryKey: ["models"], queryFn: () => apiRequest<ModelInfo[]>("/models", { method: "GET" }) });
+  return <main className="page page--narrow"><header className="page-header"><div><p className="eyebrow">AI configuration</p><h1>Available models</h1><p>Choose only from models enabled by the backend. Provider credentials stay server-side.</p></div></header>{models.isLoading && <LoadingState label="Loading available models" />}{models.isError && <ErrorState message="Model availability could not be loaded." onRetry={() => void models.refetch()} />}{models.data?.length === 0 && <EmptyState title="No models available" description="Ask an administrator to enable a provider model." />}{models.data && <div className="model-grid" role="radiogroup" aria-label="Available AI models">{models.data.map((model) => { const key = `${model.provider}/${model.model}`; const selected = settings.selectedModel === key || (!settings.selectedModel && models.data[0] === model); return <button className={`model-card ${selected ? "model-card--selected" : ""}`} key={key} role="radio" aria-checked={selected} disabled={!model.enabled} type="button" onClick={() => updateSettings({ selectedModel: key })}><div><span className="provider-mark">◇</span><span className={`status-badge status-badge--${model.enabled ? "active" : "archived"}`}>{model.enabled ? "Available" : "Disabled"}</span></div><h2>{model.model}</h2><p>{model.provider.replaceAll("_", " ")}</p><dl><div><dt>Streaming</dt><dd>{model.supports_streaming ? "Supported" : "Unavailable"}</dd></div><div><dt>Context window</dt><dd>{model.context_window ? model.context_window.toLocaleString() : "Provider managed"}</dd></div></dl><span className="model-card__select">{selected ? "✓ Selected preference" : "Select model"}</span></button>; })}</div>}<div className="info-note"><b>Server-controlled configuration</b><p>The browser stores only this harmless interface preference. The backend remains authoritative for the model used by each response.</p></div></main>;
+}

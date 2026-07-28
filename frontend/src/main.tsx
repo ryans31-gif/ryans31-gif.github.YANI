@@ -4,6 +4,8 @@ import { createRoot } from "react-dom/client";
 import { App } from "@/app/App";
 import "@/app/styles/global.css";
 
+document.title = "Yani AI — Engineering workspace";
+
 const rootElement = document.getElementById("root");
 
 if (!rootElement) {

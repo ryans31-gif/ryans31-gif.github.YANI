@@ -1,62 +1,12 @@
-import { SystemStatus } from "@/features/system-status";
-import { env } from "@/shared/config/env";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useState } from "react";
+import { BrowserRouter } from "react-router-dom";
 
-const foundations = [
-  {
-    title: "Feature modules",
-    description: "Product capabilities stay isolated behind small public APIs.",
-  },
-  {
-    title: "Typed boundaries",
-    description: "Configuration and transport concerns are explicit and testable.",
-  },
-  {
-    title: "Deployment ready",
-    description: "Vite builds static assets served by an unprivileged web server.",
-  },
-] as const;
+import { AppRoutes } from "@/app/router";
+import { AuthProvider } from "@/features/auth/AuthProvider";
+import { SettingsProvider } from "@/features/settings/SettingsProvider";
 
 export function App() {
-  return (
-    <main className="app-shell">
-      <section className="hero" aria-labelledby="page-title">
-        <div className="hero__content">
-          <p className="eyebrow">Production foundation</p>
-          <h1 id="page-title">{env.appName}</h1>
-          <p className="hero__summary">
-            A clean, modular starting point for intelligent workflows.
-          </p>
-          <SystemStatus />
-        </div>
-
-        <div className="hero__mark" aria-hidden="true">
-          Y
-        </div>
-      </section>
-
-      <section className="foundations" aria-labelledby="foundations-title">
-        <div className="section-heading">
-          <p className="eyebrow">Architecture</p>
-          <h2 id="foundations-title">Ready for the first feature</h2>
-        </div>
-
-        <div className="foundation-grid">
-          {foundations.map((foundation, index) => (
-            <article className="foundation-card" key={foundation.title}>
-              <span className="foundation-card__number">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <h3>{foundation.title}</h3>
-              <p>{foundation.description}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <footer className="footer">
-        <span>Yani AI</span>
-        <span>React + TypeScript</span>
-      </footer>
-    </main>
-  );
+  const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 15_000, retry: 1, refetchOnWindowFocus: false }, mutations: { retry: false } } }));
+  return <QueryClientProvider client={queryClient}><SettingsProvider><BrowserRouter><AuthProvider><AppRoutes /></AuthProvider></BrowserRouter></SettingsProvider></QueryClientProvider>;
 }

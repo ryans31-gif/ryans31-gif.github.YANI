@@ -11,6 +11,24 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: yani_test
+          POSTGRES_USER: yani
+          POSTGRES_PASSWORD: yani
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U yani -d yani_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      YANI_APP_ENV: test
+      YANI_DATABASE_URL: postgresql+asyncpg://yani:yani@127.0.0.1:5432/yani_test
+      YANI_RUN_DATABASE_TESTS: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,7 +47,13 @@ jobs:
         working-directory: backend
       - run: python -m mypy
         working-directory: backend
+      - run: python -m alembic upgrade head
+        working-directory: backend
       - run: python -m pytest
+        working-directory: backend
+      - run: python -m alembic downgrade base
+        working-directory: backend
+      - run: python -m alembic upgrade head
         working-directory: backend
 
   frontend:

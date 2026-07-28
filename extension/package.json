@@ -1,8 +1,8 @@
 {
   "name": "yani-ai",
   "displayName": "Yani AI",
-  "description": "The official VS Code extension shell for Yani AI.",
-  "version": "0.0.1",
+  "description": "A permission-aware engineering assistant for Visual Studio Code.",
+  "version": "0.1.0",
   "publisher": "yani-ai",
   "license": "UNLICENSED",
   "private": true,
@@ -11,34 +11,156 @@
     "vscode": "^1.96.0"
   },
   "categories": [
+    "Machine Learning",
+    "Programming Languages",
     "Other"
   ],
   "keywords": [
     "ai",
+    "chat",
     "developer-tools",
     "yani"
   ],
   "activationEvents": [
-    "onCommand:yaniAI.showStatus"
+    "onView:yani.chat",
+    "onCommand:yani.openChat"
   ],
   "main": "./dist/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Basic chat remains available. Workspace scanning, context transmission, and file changes are disabled."
+    },
+    "virtualWorkspaces": {
+      "supported": true,
+      "description": "Chat and context reading are supported through VS Code workspace APIs. File change support depends on the virtual file system provider."
+    }
+  },
   "contributes": {
     "commands": [
-      {
-        "command": "yaniAI.showStatus",
-        "title": "Show Status",
-        "category": "Yani AI"
+      { "command": "yani.openChat", "title": "Open Chat", "category": "Yani AI" },
+      { "command": "yani.newConversation", "title": "New Conversation", "category": "Yani AI" },
+      { "command": "yani.askAboutSelection", "title": "Ask About Selection", "category": "Yani AI" },
+      { "command": "yani.explainSelection", "title": "Explain Selected Code", "category": "Yani AI" },
+      { "command": "yani.suggestImprovements", "title": "Suggest Improvements for Selection", "category": "Yani AI" },
+      { "command": "yani.addDocumentation", "title": "Add Documentation to Selection", "category": "Yani AI" },
+      { "command": "yani.askCustomSelection", "title": "Ask a Custom Question About Selection", "category": "Yani AI" },
+      { "command": "yani.explainCurrentFile", "title": "Explain Current File", "category": "Yani AI" },
+      { "command": "yani.findPossibleBug", "title": "Find Possible Bug", "category": "Yani AI" },
+      { "command": "yani.suggestRefactor", "title": "Suggest Refactor", "category": "Yani AI" },
+      { "command": "yani.generateTests", "title": "Generate Tests", "category": "Yani AI" },
+      { "command": "yani.explainDiagnostic", "title": "Explain Diagnostic", "category": "Yani AI" },
+      { "command": "yani.addFileToContext", "title": "Add File to Context", "category": "Yani AI" },
+      { "command": "yani.removeFileFromContext", "title": "Remove File from Context", "category": "Yani AI" },
+      { "command": "yani.reviewProposedChanges", "title": "Review Proposed Changes", "category": "Yani AI" },
+      { "command": "yani.applyApprovedChanges", "title": "Apply Approved Changes", "category": "Yani AI" },
+      { "command": "yani.rejectProposedChanges", "title": "Reject Proposed Changes", "category": "Yani AI" },
+      { "command": "yani.revertLastChange", "title": "Revert Last Change", "category": "Yani AI" },
+      { "command": "yani.restoreChangeFile", "title": "Restore File from Change History", "category": "Yani AI" },
+      { "command": "yani.openPermissions", "title": "Open Permissions", "category": "Yani AI" },
+      { "command": "yani.stopAllOperations", "title": "Stop All Operations", "category": "Yani AI" },
+      { "command": "yani.runTests", "title": "Run Tests", "category": "Yani AI" },
+      { "command": "yani.runLint", "title": "Run Lint", "category": "Yani AI" },
+      { "command": "yani.runTypeCheck", "title": "Run Type Check", "category": "Yani AI" },
+      { "command": "yani.runBuild", "title": "Run Build", "category": "Yani AI" },
+      { "command": "yani.previewExecutionPlan", "title": "Preview Execution Plan", "category": "Yani AI" },
+      { "command": "yani.approveExecutionPlan", "title": "Approve Execution Plan", "category": "Yani AI" },
+      { "command": "yani.rejectExecutionPlan", "title": "Reject Execution Plan", "category": "Yani AI" },
+      { "command": "yani.cancelExecution", "title": "Cancel Execution", "category": "Yani AI" },
+      { "command": "yani.openExecutionHistory", "title": "Open Execution History", "category": "Yani AI" },
+      { "command": "yani.searchProjectMemory", "title": "Search Project Memory", "category": "Yani AI" },
+      { "command": "yani.rememberDecision", "title": "Remember Approved Decision", "category": "Yani AI" },
+      { "command": "yani.forgetMemory", "title": "Forget Project Memory", "category": "Yani AI" },
+      { "command": "yani.openMemoryCenter", "title": "Open Memory Center", "category": "Yani AI" },
+      { "command": "yani.indexCurrentFile", "title": "Index Current File", "category": "Yani AI" },
+      { "command": "yani.indexSelectedDocumentation", "title": "Index Selected Documentation", "category": "Yani AI" },
+      { "command": "yani.showSourcesUsed", "title": "Show Sources Used", "category": "Yani AI" },
+      { "command": "yani.reindexProjectKnowledge", "title": "Reindex Project Knowledge", "category": "Yani AI" },
+      { "command": "yani.disableProjectMemory", "title": "Disable Project Memory", "category": "Yani AI" },
+      { "command": "yani.signIn", "title": "Sign In", "category": "Yani AI" },
+      { "command": "yani.signOut", "title": "Sign Out", "category": "Yani AI" },
+      { "command": "yani.selectProject", "title": "Select Project", "category": "Yani AI" },
+      { "command": "yani.createProject", "title": "Create Project", "category": "Yani AI" },
+      { "command": "yani.viewChangeHistory", "title": "View Change History", "category": "Yani AI" },
+      { "command": "yani.clearChangeHistory", "title": "Clear Change History", "category": "Yani AI" },
+      { "command": "yani.showStatus", "title": "Show Status", "category": "Yani AI" }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "yani",
+          "title": "Yani AI",
+          "icon": "media/yani.svg"
+        }
+      ]
+    },
+    "views": {
+      "yani": [
+        { "id": "yani.chat", "name": "Chat", "type": "webview" },
+        { "id": "yani.projectContext", "name": "Project Context" },
+        { "id": "yani.conversations", "name": "Conversations" },
+        { "id": "yani.proposedChanges", "name": "Proposed Changes" },
+        { "id": "yani.permissions", "name": "Permissions" },
+        { "id": "yani.execution", "name": "Execution" },
+        { "id": "yani.memory", "name": "Project Memory" },
+        { "id": "yani.knowledge", "name": "Knowledge Documents" }
+      ]
+    },
+    "menus": {
+      "editor/context": [
+        { "command": "yani.askAboutSelection", "when": "editorHasSelection", "group": "yani@1" },
+        { "command": "yani.explainSelection", "when": "editorHasSelection", "group": "yani@2" },
+        { "command": "yani.findPossibleBug", "when": "editorHasSelection", "group": "yani@3" },
+        { "command": "yani.suggestImprovements", "when": "editorHasSelection", "group": "yani@4" },
+        { "command": "yani.suggestRefactor", "when": "editorHasSelection", "group": "yani@5" },
+        { "command": "yani.addDocumentation", "when": "editorHasSelection", "group": "yani@6" },
+        { "command": "yani.generateTests", "when": "editorHasSelection", "group": "yani@7" },
+        { "command": "yani.explainDiagnostic", "when": "resourceScheme == file", "group": "yani@8" }
+      ],
+      "explorer/context": [
+        { "command": "yani.addFileToContext", "when": "resourceScheme == file", "group": "yani@1" },
+        { "command": "yani.removeFileFromContext", "when": "resourceScheme == file", "group": "yani@2" }
+      ],
+      "view/title": [
+        { "command": "yani.newConversation", "when": "view == yani.chat", "group": "navigation@1" },
+        { "command": "yani.stopAllOperations", "when": "view == yani.chat", "group": "navigation@2" }
+      ]
+    },
+    "configuration": {
+      "title": "Yani AI",
+      "properties": {
+        "yani.apiBaseUrl": { "type": "string", "default": "http://localhost:8000/api/v1", "description": "Yani AI backend API URL. Authentication secrets are never stored here." },
+        "yani.defaultContextMode": { "type": "string", "enum": ["selection", "currentFile", "relevant", "custom"], "default": "selection", "description": "Default workspace context scope." },
+        "yani.enableStreaming": { "type": "boolean", "default": true, "description": "Stream assistant responses when the backend model supports it." },
+        "yani.maxContextFiles": { "type": "integer", "minimum": 1, "maximum": 50, "default": 10, "description": "Maximum files in an approved context bundle." },
+        "yani.maxFileSize": { "type": "integer", "minimum": 1024, "maximum": 1000000, "default": 100000, "description": "Maximum bytes read from one context file." },
+        "yani.showModelMetadata": { "type": "boolean", "default": true, "description": "Display provider, model, and response status metadata." },
+        "yani.confirmBeforeSendingCode": { "type": "boolean", "default": true, "description": "Show and confirm the context summary before code is sent." },
+        "yani.debugLogging": { "type": "boolean", "default": false, "description": "Enable additional secret-safe operational logging." },
+        "yani.exclusions": { "type": "array", "items": { "type": "string" }, "default": [], "description": "Additional workspace-relative glob patterns excluded from context." },
+        "yani.permissions.readSelection": { "type": "string", "enum": ["allow", "ask", "deny"], "default": "ask", "description": "Permission to read selected code." },
+        "yani.permissions.readActiveFile": { "type": "string", "enum": ["allow", "ask", "deny"], "default": "ask", "description": "Permission to read the active file." },
+        "yani.permissions.readWorkspace": { "type": "string", "enum": ["allow", "ask", "deny"], "default": "ask", "description": "Permission to read files other than the active file." },
+        "yani.permissions.sendCode": { "type": "string", "enum": ["allow", "ask", "deny"], "default": "ask", "description": "Permission to send approved code context to the backend." },
+        "yani.permissions.createProposals": { "type": "string", "enum": ["allow", "ask", "deny"], "default": "allow", "description": "Permission to create structured change proposals without applying them." },
+        "yani.permissions.writeWorkspace": { "type": "string", "enum": ["allow", "ask", "deny"], "default": "ask", "description": "Permission to update existing workspace files." },
+        "yani.permissions.createFiles": { "type": "string", "enum": ["allow", "ask", "deny"], "default": "ask", "description": "Permission to create files." },
+        "yani.permissions.renameFiles": { "type": "string", "enum": ["allow", "ask", "deny"], "default": "ask", "description": "Permission to rename files." },
+        "yani.permissions.deleteFiles": { "type": "string", "enum": ["allow", "ask", "deny"], "default": "deny", "description": "Permission to delete files. Every deletion also requires explicit confirmation." }
       }
-    ]
+    }
   },
   "scripts": {
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "build": "npm run check && npm run test && npm run package",
-    "check": "npm run typecheck && npm run lint",
+    "check": "npm run format:check && npm run typecheck && npm run lint",
     "compile": "npm run package",
+    "format": "eslint \"src/**/*.ts\" --fix --max-warnings=0",
+    "format:check": "eslint \"src/**/*.ts\" --max-warnings=0",
     "lint": "eslint \"src/**/*.ts\" --max-warnings=0",
     "package": "node esbuild.mjs --production",
     "test": "vitest run",
+    "test:integration": "node esbuild.mjs --production --integration && node scripts/run-integration.mjs",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "vscode:prepublish": "npm run build",
@@ -48,6 +170,7 @@
     "@eslint/js": "^9.0.0",
     "@types/node": "^22.0.0",
     "@types/vscode": "^1.96.0",
+    "@vscode/test-electron": "^2.5.2",
     "esbuild": "^0.25.0",
     "eslint": "^9.0.0",
     "typescript": "^5.7.0",
