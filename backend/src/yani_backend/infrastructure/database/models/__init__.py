@@ -1,5 +1,17 @@
 """SQLAlchemy persistence models registered with Alembic metadata."""
 
+from yani_backend.infrastructure.database.models.agents import (
+    AgentConflict,
+    AgentDefinition,
+    AgentMessage,
+    AgentResult,
+    AgentReview,
+    AgentTask,
+    AgentTaskDependency,
+    FileTaskOwnership,
+    OrchestrationEvent,
+    OrchestrationRun,
+)
 from yani_backend.infrastructure.database.models.ai import (
     Message,
     ModelConfiguration,
@@ -29,17 +41,46 @@ from yani_backend.infrastructure.database.models.memory import (
     MemoryVersion,
     RetrievalEvent,
 )
+from yani_backend.infrastructure.database.models.plugin_events import PluginEventOutbox
+from yani_backend.infrastructure.database.models.plugins import (
+    InstalledPlugin,
+    PluginAuditEvent,
+    PluginCapability,
+    PluginDependency,
+    PluginHealthRecord,
+    PluginMigration,
+    PluginPackage,
+    PluginPermissionGrant,
+)
 from yani_backend.infrastructure.database.models.project import Project
+from yani_backend.infrastructure.database.models.signing import (
+    PackageSignature,
+    Publisher,
+    PublisherIdentity,
+    RevokedPublisherIdentity,
+    SignatureVerification,
+    SigningPolicy,
+    TrustedIssuer,
+)
 from yani_backend.infrastructure.database.models.task import Task
 from yani_backend.infrastructure.database.models.user import User
 
 __all__ = [
+    "AgentConflict",
+    "AgentDefinition",
+    "AgentMessage",
+    "AgentResult",
+    "AgentReview",
+    "AgentTask",
+    "AgentTaskDependency",
     "Conversation",
     "ExecutionArtifact",
     "ExecutionCommand",
     "ExecutionJob",
     "ExecutionLog",
     "ExecutionPlan",
+    "FileTaskOwnership",
+    "InstalledPlugin",
     "KnowledgeChunk",
     "KnowledgeDocument",
     "MemoryItem",
@@ -48,13 +89,30 @@ __all__ = [
     "MemoryVersion",
     "Message",
     "ModelConfiguration",
+    "OrchestrationEvent",
+    "OrchestrationRun",
+    "PackageSignature",
     "Permission",
     "PermissionGrant",
+    "PluginAuditEvent",
+    "PluginCapability",
+    "PluginDependency",
+    "PluginEventOutbox",
+    "PluginHealthRecord",
+    "PluginMigration",
+    "PluginPackage",
+    "PluginPermissionGrant",
     "Project",
     "PromptTemplate",
+    "Publisher",
+    "PublisherIdentity",
     "RetrievalEvent",
+    "RevokedPublisherIdentity",
     "Role",
+    "SignatureVerification",
+    "SigningPolicy",
     "Task",
+    "TrustedIssuer",
     "User",
     "project_members",
     "role_permissions",

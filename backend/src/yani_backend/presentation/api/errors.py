@@ -41,6 +41,12 @@ from yani_backend.application.memory.exceptions import (
     UnauthorizedMemoryAccessError,
     VectorStoreUnavailableError,
 )
+from yani_backend.application.plugins.exceptions import (
+    PluginConflictError,
+    PluginPermissionError,
+    PluginStateError,
+    PluginVerificationError,
+)
 from yani_backend.presentation.api.middleware import REQUEST_ID_HEADER
 from yani_backend.presentation.api.schemas.errors import ProblemDetail, ValidationIssue
 
@@ -136,6 +142,10 @@ async def application_error_handler(
         status_code = HTTPStatus.SERVICE_UNAVAILABLE
     elif isinstance(exc, (MemoryPolicyError, SecretContentRejectedError)):
         status_code = HTTPStatus.UNPROCESSABLE_ENTITY
+    elif isinstance(exc, (PluginPermissionError, PluginVerificationError)):
+        status_code = HTTPStatus.UNPROCESSABLE_ENTITY
+    elif isinstance(exc, (PluginConflictError, PluginStateError)):
+        status_code = HTTPStatus.CONFLICT
     elif isinstance(exc, FeatureUnavailableError):
         status_code = HTTPStatus.NOT_IMPLEMENTED
     elif isinstance(exc, AuthenticationError):

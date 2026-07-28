@@ -61,6 +61,21 @@ class ModelGateway:
         """Generate through the selected provider."""
         return await self._provider.generate(self._request(messages))
 
+    async def generate_for_model(
+        self, messages: tuple[ProviderMessage, ...], model: str
+    ) -> AIResponse:
+        """Generate with a registry-selected model through the same provider boundary."""
+        selected = model.strip()
+        if not selected:
+            raise MissingProviderConfigurationError("agent model must not be empty")
+        request = GenerationRequest(
+            messages=messages,
+            model=selected,
+            max_output_tokens=self._max_output_tokens,
+            temperature=self._temperature,
+        )
+        return await self._provider.generate(request)
+
     async def stream(
         self,
         messages: tuple[ProviderMessage, ...],

@@ -335,6 +335,20 @@ label small { color: var(--muted); font-weight: 500; }
 .risk-badge--low { color: var(--accent); }
 .risk-badge--medium { color: #f1c66e; }
 .risk-badge--high, .risk-badge--critical { color: #ff8c9a; }
+.agent-workspace__grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 1rem; }
+.agent-list, .task-list, .event-list { display: grid; gap: .65rem; }
+.plugin-list { display: grid; gap: .75rem; }
+.plugin-card { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; border: 1px solid var(--border); border-radius: .8rem; background: var(--surface-raised); padding: 1rem; }
+.plugin-card__meta, .plugin-card__actions { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.plugin-card h3 small { color: var(--muted); font-size: .75em; }
+@media (max-width: 700px) { .plugin-card { flex-direction: column; } .plugin-card__actions { width: 100%; } }
+.agent-card, .task-card, .agent-run { border: 1px solid var(--border); border-radius: .8rem; background: var(--surface-raised); padding: .8rem; text-align: left; }
+.agent-card small, .agent-run small, .task-card small { display: block; color: var(--muted); margin-top: .25rem; }
+.agent-run { width: 100%; cursor: pointer; color: inherit; }
+.agent-run--selected { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent); }
+.task-card { display: flex; justify-content: space-between; gap: .8rem; align-items: center; }
+.event-list { max-height: 12rem; overflow: auto; font-family: ui-monospace, monospace; }
+@media (max-width: 900px) { .agent-workspace__grid { grid-template-columns: 1fr; } }
 .execution-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; margin: 1rem 0; }
 .execution-summary div, .execution-job footer dl div { padding: .7rem; border: 1px solid var(--border-soft); border-radius: 9px; background: var(--surface-2); }
 .execution-summary dt, .command-list dt, .execution-job dt { color: var(--muted); font-size: .65rem; text-transform: uppercase; }

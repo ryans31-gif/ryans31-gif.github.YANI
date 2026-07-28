@@ -8,6 +8,10 @@ from yani_backend.infrastructure.database.repositories.execution import (
 )
 from yani_backend.infrastructure.database.repositories.identity import SQLAlchemyIdentityRepository
 from yani_backend.infrastructure.database.repositories.memory import SQLAlchemyMemoryRepository
+from yani_backend.infrastructure.database.repositories.orchestration import (
+    SQLAlchemyOrchestrationRepository,
+)
+from yani_backend.infrastructure.database.repositories.plugins import SQLAlchemyPluginRepository
 from yani_backend.infrastructure.database.repositories.project import SQLAlchemyProjectRepository
 
 __all__ = [
@@ -15,5 +19,7 @@ __all__ = [
     "SQLAlchemyExecutionRepository",
     "SQLAlchemyIdentityRepository",
     "SQLAlchemyMemoryRepository",
+    "SQLAlchemyOrchestrationRepository",
+    "SQLAlchemyPluginRepository",
     "SQLAlchemyProjectRepository",
 ]

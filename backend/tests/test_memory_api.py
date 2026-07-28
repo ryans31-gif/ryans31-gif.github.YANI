@@ -30,8 +30,7 @@ def _headers(app: FastAPI, user_id: UUID) -> dict[str, str]:
     token_service = cast(AccessTokenServicePort, app.state.access_token_service)
     return {
         "Authorization": (
-            "Bearer "
-            f"{token_service.issue_access_token(AuthPrincipal(subject=str(user_id)))}"
+            f"Bearer {token_service.issue_access_token(AuthPrincipal(subject=str(user_id)))}"
         )
     }
 

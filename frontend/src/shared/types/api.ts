@@ -99,6 +99,111 @@ export interface ProblemDetail {
   status?: number;
 }
 
+export type OrchestrationMode = "advisory" | "proposal" | "approved_build" | "review" | "learning";
+export type OrchestrationStatus = "planned" | "waiting_for_approval" | "running" | "paused" | "waiting_for_user" | "completed" | "failed" | "cancelled";
+export type TaskStatus = "planned" | "ready" | "in_progress" | "blocked" | "waiting_for_review" | "waiting_for_user" | "completed" | "failed" | "cancelled" | "superseded";
+
+export interface AgentDefinition {
+  id: string;
+  name: string;
+  role: string;
+  description: string;
+  capabilities: string[];
+  supported_task_types: string[];
+  model_name: string;
+  enabled: boolean;
+  system_prompt_version: string;
+  maximum_context_tokens: number;
+  default_timeout_seconds: number;
+  review_responsibilities: string[];
+}
+
+export interface OrchestrationRun {
+  id: string;
+  user_id: string;
+  project_id: string;
+  conversation_id: string | null;
+  title: string;
+  objective: string;
+  mode: OrchestrationMode;
+  status: OrchestrationStatus;
+  lead_agent_id: string | null;
+  maximum_concurrent_agents: number;
+  created_at: string;
+  updated_at: string;
+  started_at: string | null;
+  completed_at: string | null;
+  cancelled_at: string | null;
+  failure_reason: string | null;
+}
+
+export interface AgentTask {
+  id: string;
+  orchestration_run_id: string;
+  parent_task_id: string | null;
+  title: string;
+  description: string;
+  required_capabilities: string[];
+  assigned_agent_id: string | null;
+  expected_output: string;
+  dependencies: string[];
+  priority: number;
+  risk_level: string;
+  status: TaskStatus;
+  retry_count: number;
+  maximum_retries: number;
+  timeout_seconds: number;
+  started_at: string | null;
+  completed_at: string | null;
+}
+
+export interface OrchestrationEvent {
+  sequence: number;
+  event_type: string;
+  data: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface UnifiedAgentResult {
+  summary: string;
+  findings: string[];
+  recommendations: string[];
+  affected_files: string[];
+  required_tests: string[];
+  proposed_changes: Array<Record<string, unknown>>;
+  proposal_ready: boolean;
+}
+
+export interface PluginRecord {
+  id: string;
+  plugin_id: string;
+  name: string;
+  version: string;
+  publisher: string;
+  status: string;
+  enabled: boolean;
+  trust_level: string;
+  signature_status: string;
+  capabilities: string[];
+  permissions: Array<Record<string, unknown>>;
+  last_health_check_at?: string | null;
+  failure_count: number;
+  crash_count: number;
+  quarantined_at?: string | null;
+}
+
+export interface PluginInstallResponse {
+  preview: boolean;
+  plugin_id: string;
+  manifest: Record<string, unknown>;
+  trust_level: string;
+  signature_status: string;
+  compatibility: { compatible: boolean; reasons: string[] };
+  permission_review: { requested: Array<Record<string, unknown>>; forbidden: string[]; decisions: Record<string, string> };
+  status: string;
+  message: string;
+}
+
 export interface StreamEvent {
   event: "start" | "token" | "complete" | "error";
   data: Record<string, unknown>;

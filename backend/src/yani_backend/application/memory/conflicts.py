@@ -20,8 +20,12 @@ class ConflictDetector:
     """Find likely disagreements without silently choosing an authoritative source."""
 
     _CONFLICT_TYPES: ClassVar[set[str]] = {
-        "requirement", "constraint", "architecture_decision", "technology_choice",
-        "deployment_detail", "task",
+        "requirement",
+        "constraint",
+        "architecture_decision",
+        "technology_choice",
+        "deployment_detail",
+        "task",
     }
 
     def find(
@@ -30,22 +34,20 @@ class ConflictDetector:
         if candidate.proposed_type.value not in self._CONFLICT_TYPES:
             return ()
         title_words = {
-            word.lower().strip(".,:;()[]{}")
-            for word in candidate.title.split()
-            if len(word) > 2
+            word.lower().strip(".,:;()[]{}") for word in candidate.title.split() if len(word) > 2
         }
         conflicts: list[MemoryConflict] = []
         for record in existing:
             if record.status in {
-                MemoryStatus.DELETED, MemoryStatus.SUPERSEDED, MemoryStatus.ARCHIVED
+                MemoryStatus.DELETED,
+                MemoryStatus.SUPERSEDED,
+                MemoryStatus.ARCHIVED,
             }:
                 continue
             if record.memory_type.value != candidate.proposed_type.value:
                 continue
             existing_words = {
-                word.lower().strip(".,:;()[]{}")
-                for word in record.title.split()
-                if len(word) > 2
+                word.lower().strip(".,:;()[]{}") for word in record.title.split() if len(word) > 2
             }
             if not title_words.intersection(existing_words):
                 continue
@@ -53,7 +55,10 @@ class ConflictDetector:
                 continue
             conflicts.append(
                 MemoryConflict(
-                    record.id, record.title, candidate.title, candidate.proposed_type.value,
+                    record.id,
+                    record.title,
+                    candidate.title,
+                    candidate.proposed_type.value,
                     "same decision topic has different content; user resolution is required",
                 )
             )

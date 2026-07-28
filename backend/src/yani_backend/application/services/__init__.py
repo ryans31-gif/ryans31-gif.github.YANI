@@ -12,6 +12,8 @@ from yani_backend.application.services.identity_service import IdentityService
 from yani_backend.application.services.memory_service import MemoryService
 from yani_backend.application.services.message_service import MessageService
 from yani_backend.application.services.permission_grant_service import PermissionGrantService
+from yani_backend.application.services.plugin_catalog_service import PluginCatalogService
+from yani_backend.application.services.plugin_service import PluginService
 from yani_backend.application.services.project_service import ProjectService
 from yani_backend.application.services.readiness import ReadinessService
 from yani_backend.application.services.resources import PageRequest, ResourceService
@@ -28,6 +30,8 @@ __all__ = [
     "MessageService",
     "PageRequest",
     "PermissionGrantService",
+    "PluginCatalogService",
+    "PluginService",
     "ProjectService",
     "ReadinessService",
     "ResourceService",

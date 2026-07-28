@@ -182,7 +182,7 @@ def test_docker_network_requires_structured_request_and_approval(tmp_path: Path)
         modifications_approved=False,
     )
     assert "bridge" in runner.build_arguments(
-         request,
-         container_name="yani-test",
-         environment={},
-     )
+        request,
+        container_name="yani-test",
+        environment={},
+    )

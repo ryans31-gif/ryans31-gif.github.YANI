@@ -1,5 +1,6 @@
 """Construct the runnable Yani AI application."""
 
+import base64
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import timedelta
@@ -24,11 +25,16 @@ from yani_backend.application.memory import (
     OpenAICompatibleEmbeddingProvider,
     PgVectorStore,
 )
+from yani_backend.application.orchestration.manager import OrchestrationManager
 from yani_backend.application.orchestrator import (
     ENGINEERING_SYSTEM_PROMPT,
     ConversationOrchestrator,
     IntentClassifier,
 )
+from yani_backend.application.plugins.catalog import CatalogSigner
+from yani_backend.application.plugins.manager import PluginManager
+from yani_backend.application.plugins.redis_event_bus import RedisPluginEventBus
+from yani_backend.application.plugins.signing import SigningPolicyConfig, SigstoreVerifier
 from yani_backend.application.ports.database import DatabaseLifecyclePort
 from yani_backend.application.ports.security import AccessTokenServicePort, PasswordHasherPort
 from yani_backend.application.services import (
@@ -38,6 +44,7 @@ from yani_backend.application.services import (
     ExecutionService,
     IdentityService,
     MessageService,
+    PluginCatalogService,
     ProjectService,
     ReadinessService,
 )
@@ -50,6 +57,8 @@ from yani_backend.infrastructure.database.repositories import (
     SQLAlchemyExecutionRepository,
     SQLAlchemyIdentityRepository,
     SQLAlchemyMemoryRepository,
+    SQLAlchemyOrchestrationRepository,
+    SQLAlchemyPluginRepository,
     SQLAlchemyProjectRepository,
 )
 from yani_backend.infrastructure.logging import configure_logging
@@ -177,6 +186,65 @@ def create_app(
         vector_store=vector_store,
         require_confirmation=resolved_settings.memory_require_confirmation,
     )
+    orchestration_manager = OrchestrationManager(
+        repository=SQLAlchemyOrchestrationRepository(cast(Database, resolved_database)),
+        maximum_tasks=resolved_settings.orchestration_max_tasks,
+        maximum_concurrent_agents=resolved_settings.orchestration_max_concurrent_agents,
+        maximum_duration_seconds=resolved_settings.orchestration_max_duration_seconds,
+        gateway=gateway,
+    )
+    plugin_signing_policy = SigningPolicyConfig(
+        require_signature=resolved_settings.plugin_require_signatures,
+        developer_mode=resolved_settings.plugin_developer_mode,
+        trusted_issuers=(
+            (resolved_settings.plugin_trusted_oidc_issuer,)
+            if resolved_settings.plugin_trusted_oidc_issuer
+            else ()
+        ),
+        trusted_subjects=(
+            (resolved_settings.plugin_trusted_identity_subject,)
+            if resolved_settings.plugin_trusted_identity_subject
+            else ()
+        ),
+    )
+    plugin_event_bus = None
+    redis_client = None
+    if resolved_settings.plugin_redis_url:
+        from redis.asyncio import Redis
+
+        redis_client = Redis.from_url(resolved_settings.plugin_redis_url, decode_responses=False)
+        plugin_event_bus = RedisPluginEventBus(
+            cast(Database, resolved_database),
+            redis_client,
+            environment=resolved_settings.app_env,
+        )
+    plugin_manager = PluginManager(
+        SQLAlchemyPluginRepository(cast(Database, resolved_database)),
+        package_root=workspace_root / ".yani" / "plugins",
+        signing_policy=plugin_signing_policy,
+        verifier=SigstoreVerifier(plugin_signing_policy),
+        container_image=resolved_settings.plugin_container_image,
+        event_bus=plugin_event_bus,
+    )
+    catalog_signer = None
+    if resolved_settings.plugin_catalog_private_key is not None:
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+        key_value = resolved_settings.plugin_catalog_private_key.get_secret_value()
+        try:
+            if key_value.startswith("-----BEGIN"):
+                private_key = serialization.load_pem_private_key(
+                    key_value.encode("utf-8"), password=None
+                )
+            else:
+                private_key = Ed25519PrivateKey.from_private_bytes(
+                    base64.b64decode(key_value, validate=True)
+                )
+        except Exception as exc:
+            raise ValueError("PLUGIN_CATALOG_PRIVATE_KEY is not a valid Ed25519 key") from exc
+        catalog_signer = CatalogSigner(private_key, resolved_settings.plugin_catalog_key_id)
+    plugin_catalog_service = PluginCatalogService(catalog_signer)
     conversation_orchestrator = ConversationOrchestrator(
         conversations=conversation_service,
         messages=message_service,
@@ -200,9 +268,13 @@ def create_app(
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         try:
+            await orchestration_manager.initialize()
             yield
         finally:
+            await orchestration_manager.shutdown()
             await execution_manager.shutdown()
+            if redis_client is not None:
+                await redis_client.aclose()
             await resolved_database.dispose()
 
     api_config = ApiConfig(
@@ -228,5 +300,8 @@ def create_app(
         approval_service=approval_service,
         execution_manager=execution_manager,
         memory_service=memory_service,
+        orchestration_manager=orchestration_manager,
+        plugin_manager=plugin_manager,
+        plugin_catalog_service=plugin_catalog_service,
         lifespan=lifespan,
     )

@@ -8,6 +8,8 @@ const links = [
   { to: "/projects/new", label: "New project", icon: "+", end: false },
   { to: "/execution", label: "Execution", icon: "▶", end: true },
   { to: "/memory", label: "Memory", icon: "✦", end: false },
+  { to: "/agents", label: "Agents", icon: "◎", end: false },
+  { to: "/plugins", label: "Plugins", icon: "⬡", end: true },
   { to: "/settings/models", label: "Models", icon: "◇", end: false },
   { to: "/settings", label: "Settings", icon: "⚙", end: true },
 ] as const;

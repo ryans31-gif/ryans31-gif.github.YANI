@@ -78,11 +78,7 @@ class DockerRunner:
             "LANG": os.environ.get("LANG", "C.UTF-8"),
         }
         environment.update(
-            {
-                name: value
-                for name, value in request.environment.items()
-                if name.upper() != "PATH"
-            }
+            {name: value for name, value in request.environment.items() if name.upper() != "PATH"}
         )
         arguments = self.build_arguments(
             request, container_name=container_name, environment=environment
@@ -129,9 +125,7 @@ class DockerRunner:
             workdir += f"/{request.command.working_directory}"
         network = "bridge" if request.command.network.required else "none"
         environment_arguments = tuple(
-            item
-            for name, value in environment.items()
-            for item in ("--env", f"{name}={value}")
+            item for name, value in environment.items() for item in ("--env", f"{name}={value}")
         )
         return (
             self._docker,

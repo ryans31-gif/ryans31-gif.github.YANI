@@ -8,7 +8,9 @@ from fastapi.security import OAuth2PasswordBearer
 
 from yani_backend.application.errors import AuthenticationError
 from yani_backend.application.execution.manager import ExecutionManager
+from yani_backend.application.orchestration.manager import OrchestrationManager
 from yani_backend.application.orchestrator import ConversationOrchestrator
+from yani_backend.application.plugins.manager import PluginManager
 from yani_backend.application.ports.security import (
     AccessTokenServicePort,
     PasswordHasherPort,
@@ -25,6 +27,7 @@ from yani_backend.application.services import (
     ReadinessService,
 )
 from yani_backend.application.services.memory_service import MemoryService
+from yani_backend.application.services.plugin_catalog_service import PluginCatalogService
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/token")
 
@@ -99,3 +102,15 @@ def get_execution_manager(request: Request) -> ExecutionManager:
 
 def get_memory_service(request: Request) -> MemoryService:
     return cast(MemoryService, request.app.state.memory_service)
+
+
+def get_orchestration_manager(request: Request) -> OrchestrationManager:
+    return cast(OrchestrationManager, request.app.state.orchestration_manager)
+
+
+def get_plugin_manager(request: Request) -> PluginManager:
+    return cast(PluginManager, request.app.state.plugin_manager)
+
+
+def get_plugin_catalog_service(request: Request) -> PluginCatalogService:
+    return cast(PluginCatalogService, request.app.state.plugin_catalog_service)
