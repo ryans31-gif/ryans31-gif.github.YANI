@@ -25,4 +25,3 @@ class EventClient(Protocol):
 
 class HealthCheck(Protocol):
     def health_check(self) -> dict[str, Any]: ...
-

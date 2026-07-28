@@ -41,6 +41,7 @@ export default defineConfig(({ mode }) => {
       restoreMocks: true,
       fileParallelism: false,
       testTimeout: 15_000,
+      exclude: ["**/node_modules/**", "**/dist/**", "tests/browser/**"],
     },
   };
 });

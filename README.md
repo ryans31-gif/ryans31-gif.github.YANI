@@ -122,6 +122,49 @@ Milestone 6 adds structured, approval-gated development execution. Commands are 
 
 Milestone 7 adds an authorization-first Memory Center and Knowledge Library. Only approved memories are durable; ordinary conversation messages are not automatically stored. Markdown, text, source, JSON, YAML, and PDF sources are parsed, chunked, embedded, and retrieved with hybrid keyword/vector ranking and source citations. Configure `YANI_MEMORY_VECTOR_STORE=pgvector` and the `EMBEDDING_*` settings for persistent semantic search, or use the deterministic memory store in tests. See [docs/memory-knowledge.md](docs/memory-knowledge.md).
 
+## Specialist-agent orchestration
+
+Milestone 8 adds a project-scoped Agent Workspace. The orchestrator decomposes
+complex requests into a validated task graph, assigns enabled specialists by
+capability, runs independent work within bounded concurrency, records typed
+outputs, and pauses for explicit review or conflict decisions. See
+[docs/agent-orchestration.md](docs/agent-orchestration.md) for lifecycle, API,
+security boundaries, and current limitations. Mock specialists are the safe
+default for development and tests; configuring the existing AI gateway enables
+provider-backed decomposition, specialist results, and reviews. Task results
+and ordered events are persisted for replay, while patches and execution plans
+still require the existing explicit approval workflows.
+
+## Plugin and capability packs
+
+Milestone 9 adds the core-controlled Plugin Center. Versioned manifests,
+package validation, checksum/signature interfaces, compatibility and
+dependency checks, permission review, declarative/mock runtimes, capability
+registration, health/quarantine, audit records, and safe uninstall are
+available through the backend. See [docs/plugin-platform.md](docs/plugin-platform.md)
+and the dependency-free [plugin SDK](plugin-sdk/README.md).
+
+### Milestone 9.1 hardening
+
+The `milestone-9-hardening` branch adds production-oriented package trust
+checks, signed private catalog metadata, isolated container/WASM adapters,
+Redis Streams with a transactional plugin outbox, catalog role checks, Plugin
+Center lifecycle controls, and VS Code update selection. Start the local
+dependencies with `docker compose up -d`; the backend remains mock-provider
+based unless explicitly configured otherwise. Browser smoke tests run with:
+
+```bash
+cd frontend
+npx playwright install chromium firefox
+npm run test:browser
+```
+
+The browser suite covers protected-route handling, invalid-login safety,
+console/network failures, and desktop/tablet/mobile viewport layout. Full
+publisher administration, long-running plugin-runner deployment, and manual
+interactive approval workflows remain deployment/QA activities documented in
+the final verification report.
+
 ## License
 
 The `LICENSE` file is intentionally a placeholder. Select and approve a license

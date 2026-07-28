@@ -12,6 +12,7 @@ authors = [{ name = "Yani AI" }]
 dependencies = [
   "alembic>=1.14,<2",
   "asyncpg>=0.30,<1",
+  "cryptography>=43,<50",
   "fastapi>=0.115,<1",
   "httpx>=0.28,<1",
   "pgvector>=0.3,<1",
@@ -20,8 +21,10 @@ dependencies = [
   "pydantic-settings>=2.7,<3",
   "pwdlib[argon2]>=0.3,<1",
   "python-multipart>=0.0.20,<1",
+  "redis>=5,<7",
   "sqlalchemy[asyncio]>=2.0.36,<3",
   "uvicorn[standard]>=0.34,<1",
+  "wasmtime>=25,<40",
 ]
 
 [project.optional-dependencies]

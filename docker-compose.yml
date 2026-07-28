@@ -48,10 +48,13 @@ services:
       EMBEDDING_BATCH_SIZE: ${EMBEDDING_BATCH_SIZE:-32}
       EMBEDDING_TIMEOUT_SECONDS: ${EMBEDDING_TIMEOUT_SECONDS:-30}
       YANI_MEMORY_VECTOR_STORE: ${MEMORY_VECTOR_STORE:-pgvector}
+      PLUGIN_REDIS_URL: ${PLUGIN_REDIS_URL:-redis://plugin-redis:6379/0}
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     depends_on:
       database:
+        condition: service_healthy
+      plugin-redis:
         condition: service_healthy
       migrations:
         condition: service_completed_successfully
@@ -84,5 +87,20 @@ services:
       backend:
         condition: service_healthy
 
+  plugin-redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:6379:6379"
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - plugin-redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
 volumes:
   postgres-data:
+  plugin-redis-data:

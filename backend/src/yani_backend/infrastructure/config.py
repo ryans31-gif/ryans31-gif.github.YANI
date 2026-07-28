@@ -119,6 +119,55 @@ class Settings(BaseSettings):
     memory_require_confirmation: bool = True
     memory_automatic_low_risk: bool = False
     memory_retention_days: int | None = Field(default=None, ge=1, le=3650)
+    orchestration_max_tasks: int = Field(default=50, ge=1, le=500)
+    orchestration_max_concurrent_agents: int = Field(default=3, ge=1, le=16)
+    orchestration_max_model_requests: int = Field(default=8, ge=1, le=64)
+    orchestration_max_duration_seconds: int = Field(default=1800, ge=10, le=86400)
+    plugin_developer_mode: bool = Field(
+        default=False,
+        validation_alias=AliasChoices("PLUGIN_DEVELOPER_MODE", "YANI_PLUGIN_DEVELOPER_MODE"),
+    )
+    plugin_require_signatures: bool = Field(
+        default=True,
+        validation_alias=AliasChoices(
+            "PLUGIN_REQUIRE_SIGNATURES", "YANI_PLUGIN_REQUIRE_SIGNATURES"
+        ),
+    )
+    plugin_trusted_oidc_issuer: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "PLUGIN_TRUSTED_OIDC_ISSUER", "YANI_PLUGIN_TRUSTED_OIDC_ISSUER"
+        ),
+    )
+    plugin_trusted_identity_subject: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "PLUGIN_TRUSTED_IDENTITY_SUBJECT", "YANI_PLUGIN_TRUSTED_IDENTITY_SUBJECT"
+        ),
+    )
+    plugin_catalog_url: str | None = Field(
+        default=None, validation_alias=AliasChoices("PLUGIN_CATALOG_URL", "YANI_PLUGIN_CATALOG_URL")
+    )
+    plugin_catalog_private_key: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "PLUGIN_CATALOG_PRIVATE_KEY", "YANI_PLUGIN_CATALOG_PRIVATE_KEY"
+        ),
+    )
+    plugin_catalog_key_id: str = Field(
+        default="yani-catalog-key",
+        validation_alias=AliasChoices("PLUGIN_CATALOG_KEY_ID", "YANI_PLUGIN_CATALOG_KEY_ID"),
+    )
+    plugin_runner_url: str | None = Field(
+        default=None, validation_alias=AliasChoices("PLUGIN_RUNNER_URL", "YANI_PLUGIN_RUNNER_URL")
+    )
+    plugin_container_image: str = Field(
+        default="yani-plugin-runner:latest",
+        validation_alias=AliasChoices("PLUGIN_CONTAINER_IMAGE", "YANI_PLUGIN_CONTAINER_IMAGE"),
+    )
+    plugin_redis_url: str | None = Field(
+        default=None, validation_alias=AliasChoices("PLUGIN_REDIS_URL", "YANI_PLUGIN_REDIS_URL")
+    )
     host: str = "0.0.0.0"
     port: int = Field(default=8000, ge=1, le=65535)
 

@@ -10,4 +10,3 @@ def assert_valid_plugin(path: str | Path) -> None:
     errors = validate_manifest(manifest)
     if errors:
         raise AssertionError("; ".join(errors))
-

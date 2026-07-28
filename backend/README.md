@@ -121,6 +121,27 @@ messages, prompt templates, model configurations, and safe project-context
 fields. Revisions `20260728_0005` and `20260728_0006` add policy-controlled memory,
 knowledge chunks, retrieval telemetry, and dimension-flexible pgvector storage.
 
+## Specialist-agent orchestration
+
+The orchestration manager persists agent definitions, runs, task graphs,
+results, conflicts, messages, and file-ownership records. `POST
+/api/v1/orchestrations` creates a reviewable plan; `/approve`, `/pause`,
+`/resume`, `/cancel`, task retry/reassignment, conflict resolution, and the
+ordered event stream complete the lifecycle. Agent assignments are capability
+based and all model traffic remains behind the existing gateway. Specialists
+cannot grant permissions, apply proposals, or execute commands. See
+`../docs/agent-orchestration.md`.
+
+## Plugin platform
+
+The plugin manager validates package manifests and archive paths, verifies
+checksums/signatures through pluggable interfaces, checks compatibility and
+dependencies, reviews permissions, registers capabilities, and runs validated
+declarative or isolated mock/process runtimes. Plugin failures are health
+checked and can be quarantined. See `../docs/plugin-platform.md` and the
+`/api/v1/plugins` routes. Plugins never receive direct database sessions or
+core permission grants.
+
 ## Quality checks
 
 ```bash

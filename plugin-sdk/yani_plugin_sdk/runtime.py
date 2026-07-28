@@ -13,4 +13,3 @@ class MockRuntime:
 
     def shutdown(self) -> None:
         self.active = False
-
