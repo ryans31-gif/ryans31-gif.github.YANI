@@ -1,6 +1,11 @@
 import type {
   ChatResponse,
   Conversation,
+  AgentDefinition,
+  AgentTask,
+  OrchestrationEvent,
+  OrchestrationRun,
+  UnifiedAgentResult,
   ExecutionEvent,
   ExecutionJob,
   ExecutionPlan,
@@ -18,6 +23,7 @@ import type {
   StreamEvent,
   StopAllResponse,
   TokenResponse,
+  PluginRecord,
 } from "../core/types";
 import { SseParser } from "./sse";
 
@@ -32,6 +38,22 @@ export interface ApiClientOptions {
   fetchImplementation?: typeof fetch;
   timeoutMilliseconds?: number;
   retries?: number;
+}
+
+export interface AgentConflict {
+  id: string;
+  orchestration_run_id: string;
+  title: string;
+  description: string;
+  agents_involved: string[];
+  task_ids: string[];
+  severity: string;
+  evidence: string[];
+  options: string[];
+  recommended_resolution: string;
+  user_decision_required: boolean;
+  status: string;
+  resolution: string | null;
 }
 
 export class ApiError extends Error {
@@ -138,6 +160,34 @@ export class ApiClient {
     return this.request<ModelInfo[]>("/models", { signal });
   }
 
+  public listPlugins(signal?: AbortSignal): Promise<PluginRecord[]> {
+    return this.request<PluginRecord[]>("/plugins", { signal });
+  }
+
+  public listPluginUpdates(signal?: AbortSignal): Promise<PluginRecord[]> {
+    return this.request<PluginRecord[]>("/plugin-updates", { signal });
+  }
+
+  public getPluginCatalogMetadata(signal?: AbortSignal): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>("/plugin-catalog/metadata", { signal });
+  }
+
+  public setPluginEnabled(pluginId: string, enabled: boolean, signal?: AbortSignal): Promise<PluginRecord> {
+    return this.request<PluginRecord>(`/plugins/${encodeURIComponent(pluginId)}/${enabled ? "enable" : "disable"}`, { method: "POST", signal, retryable: false });
+  }
+
+  public uninstallPlugin(pluginId: string, signal?: AbortSignal): Promise<void> {
+    return this.request<void>(`/plugins/${encodeURIComponent(pluginId)}/uninstall`, { method: "POST", body: JSON.stringify({ delete_data: false }), signal, retryable: false });
+  }
+
+  public updatePlugin(pluginId: string, payload: Record<string, unknown>, signal?: AbortSignal): Promise<unknown> {
+    return this.request<unknown>(`/plugins/${encodeURIComponent(pluginId)}/update`, { method: "POST", body: JSON.stringify(payload), signal, retryable: false });
+  }
+
+  public rollbackPlugin(pluginId: string, signal?: AbortSignal): Promise<PluginRecord> {
+    return this.request<PluginRecord>(`/plugins/${encodeURIComponent(pluginId)}/rollback`, { method: "POST", signal, retryable: false });
+  }
+
   public getExecutionCapabilities(signal?: AbortSignal): Promise<RunnerCapability[]> {
     return this.request<RunnerCapability[]>("/execution/capabilities", { signal });
   }
@@ -232,6 +282,152 @@ export class ApiClient {
     }
     query.set("limit", String(limit));
     return this.request<ExecutionJob[]>(`/execution/history?${query.toString()}`, { signal });
+  }
+
+  public listAgents(signal?: AbortSignal): Promise<AgentDefinition[]> {
+    return this.request<AgentDefinition[]>("/agents", { signal });
+  }
+
+  public updateAgent(
+    agentId: string,
+    values: { enabled?: boolean; model_name?: string },
+    signal?: AbortSignal,
+  ): Promise<AgentDefinition> {
+    return this.request<AgentDefinition>(`/agents/${encodeURIComponent(agentId)}`, {
+      method: "PATCH",
+      body: JSON.stringify(values),
+      signal,
+      retryable: false,
+    });
+  }
+
+  public listOrchestrations(projectId?: string, signal?: AbortSignal): Promise<OrchestrationRun[]> {
+    const query = projectId === undefined ? "" : `?project_id=${encodeURIComponent(projectId)}`;
+    return this.request<OrchestrationRun[]>(`/orchestrations${query}`, { signal });
+  }
+
+  public createOrchestration(payload: {
+    project_id: string;
+    conversation_id?: string | null;
+    title: string;
+    objective: string;
+    mode?: string;
+    maximum_concurrent_agents?: number;
+  }, signal?: AbortSignal): Promise<OrchestrationRun> {
+    return this.request<OrchestrationRun>("/orchestrations", {
+      method: "POST",
+      body: JSON.stringify(payload),
+      signal,
+      retryable: false,
+    });
+  }
+
+  public getOrchestration(runId: string, signal?: AbortSignal): Promise<OrchestrationRun> {
+    return this.request<OrchestrationRun>(`/orchestrations/${encodeURIComponent(runId)}`, { signal });
+  }
+
+  public approveOrchestration(runId: string, signal?: AbortSignal): Promise<OrchestrationRun> {
+    return this.request<OrchestrationRun>(`/orchestrations/${encodeURIComponent(runId)}/approve`, {
+      method: "POST", signal, retryable: false,
+    });
+  }
+
+  public startOrchestration(runId: string, signal?: AbortSignal): Promise<OrchestrationRun> {
+    return this.request<OrchestrationRun>(`/orchestrations/${encodeURIComponent(runId)}/start`, {
+      method: "POST", signal, retryable: false,
+    });
+  }
+
+  public pauseOrchestration(runId: string, signal?: AbortSignal): Promise<OrchestrationRun> {
+    return this.request<OrchestrationRun>(`/orchestrations/${encodeURIComponent(runId)}/pause`, {
+      method: "POST", signal, retryable: false,
+    });
+  }
+
+  public resumeOrchestration(runId: string, signal?: AbortSignal): Promise<OrchestrationRun> {
+    return this.request<OrchestrationRun>(`/orchestrations/${encodeURIComponent(runId)}/resume`, {
+      method: "POST", signal, retryable: false,
+    });
+  }
+
+  public cancelOrchestration(runId: string, signal?: AbortSignal): Promise<OrchestrationRun> {
+    return this.request<OrchestrationRun>(`/orchestrations/${encodeURIComponent(runId)}/cancel`, {
+      method: "POST", signal, retryable: false,
+    });
+  }
+
+  public requestOrchestrationChanges(runId: string, feedback: string, signal?: AbortSignal): Promise<OrchestrationRun> {
+    return this.request<OrchestrationRun>(`/orchestrations/${encodeURIComponent(runId)}/request-changes`, {
+      method: "POST", body: JSON.stringify({ feedback }), signal, retryable: false,
+    });
+  }
+
+  public listAgentTasks(runId: string, signal?: AbortSignal): Promise<AgentTask[]> {
+    return this.request<AgentTask[]>(`/orchestrations/${encodeURIComponent(runId)}/tasks`, { signal });
+  }
+
+  public retryAgentTask(taskId: string, signal?: AbortSignal): Promise<AgentTask> {
+    return this.request<AgentTask>(`/agent-tasks/${encodeURIComponent(taskId)}/retry`, {
+      method: "POST", signal, retryable: false,
+    });
+  }
+
+  public reassignAgentTask(taskId: string, agentId: string, signal?: AbortSignal): Promise<AgentTask> {
+    return this.request<AgentTask>(`/agent-tasks/${encodeURIComponent(taskId)}/reassign`, {
+      method: "POST", body: JSON.stringify({ agent_id: agentId }), signal, retryable: false,
+    });
+  }
+
+  public listOrchestrationEvents(runId: string, signal?: AbortSignal): Promise<OrchestrationEvent[]> {
+    return this.request<OrchestrationEvent[]>(`/orchestrations/${encodeURIComponent(runId)}/events`, { signal });
+  }
+
+  public getUnifiedAgentResult(runId: string, signal?: AbortSignal): Promise<UnifiedAgentResult | null> {
+    return this.request<UnifiedAgentResult | null>(`/orchestrations/${encodeURIComponent(runId)}/results`, { signal });
+  }
+
+  public async streamOrchestration(
+    runId: string,
+    signal: AbortSignal,
+    onEvent: (event: OrchestrationEvent & { event_type: string }) => Promise<void> | void,
+  ): Promise<void> {
+    const response = await this.fetchResponse(`/orchestrations/${encodeURIComponent(runId)}/stream`, {
+      signal,
+      timeoutMilliseconds: 0,
+    });
+    if (response.body === null) throw new ApiError("The backend returned an empty orchestration stream", response.status);
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    try {
+      for (;;) {
+        const result = await reader.read();
+        if (result.done) break;
+        buffer += decoder.decode(result.value, { stream: true }).replaceAll("\r\n", "\n");
+        const parts = buffer.split("\n\n");
+        buffer = parts.pop() ?? "";
+        for (const part of parts) {
+          const event = parseOrchestrationSseEvent(part);
+          if (event !== undefined) await onEvent(event);
+        }
+      }
+      if (buffer.trim()) {
+        const event = parseOrchestrationSseEvent(buffer);
+        if (event !== undefined) await onEvent(event);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+  }
+
+  public listAgentConflicts(runId: string, signal?: AbortSignal): Promise<AgentConflict[]> {
+    return this.request<AgentConflict[]>(`/conflicts?run_id=${encodeURIComponent(runId)}`, { signal });
+  }
+
+  public resolveAgentConflict(conflictId: string, resolution: string, signal?: AbortSignal): Promise<AgentConflict> {
+    return this.request<AgentConflict>(`/conflicts/${encodeURIComponent(conflictId)}/resolve`, {
+      method: "POST", body: JSON.stringify({ resolution }), signal, retryable: false,
+    });
   }
 
   public listMemory(projectId: string, signal?: AbortSignal): Promise<MemoryItem[]> {
@@ -460,6 +656,25 @@ function parseSseEvent(block: string): ExecutionEvent | undefined {
       return undefined;
     }
     return parsed as ExecutionEvent;
+  } catch {
+    return undefined;
+  }
+}
+
+function parseOrchestrationSseEvent(block: string): OrchestrationEvent | undefined {
+  const lines = block.split("\n").map((line) => line.trimEnd());
+  let data = "";
+  for (const line of lines) {
+    if (line.startsWith("data:")) data += line.slice(5).trimStart();
+  }
+  if (!data) return undefined;
+  try {
+    const parsed = JSON.parse(data) as unknown;
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return undefined;
+    const event = parsed as Partial<OrchestrationEvent>;
+    return typeof event.sequence === "number" && typeof event.event_type === "string" && event.data !== undefined
+      ? event as OrchestrationEvent
+      : undefined;
   } catch {
     return undefined;
   }

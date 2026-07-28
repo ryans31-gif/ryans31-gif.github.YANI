@@ -1,0 +1,16 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "yani-plugin-sdk"
+version = "0.1.0"
+description = "Manifest, validation, and packaging helpers for Yani AI plugins"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+yani-plugin = "yani_plugin_sdk.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["yani_plugin_sdk"]

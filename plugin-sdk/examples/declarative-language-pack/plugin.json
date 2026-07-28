@@ -1,0 +1,15 @@
+{
+  "manifest_version": "1.0",
+  "plugin_id": "com.example.python-language",
+  "name": "Python Language Pack",
+  "version": "0.1.0",
+  "description": "Declarative Python language guidance for Yani AI.",
+  "publisher": "Example",
+  "license": "MIT",
+  "entrypoint": "plugin.json",
+  "runtime": "declarative",
+  "categories": ["language_pack"],
+  "capabilities": ["language.python"],
+  "permissions": [],
+  "contributions": {"prompts": {"python": "Prefer typed, tested Python."}}
+}

@@ -191,6 +191,26 @@ Current limitations:
   included.
 - Marketplace packaging awaits an approved publisher identity and license.
 
+## Agent Team
+
+The Agent Team, Active Tasks, Reviews, Conflicts, Agent Activity, and Unified
+Proposal views connect to the backend orchestration service. `Start Specialist
+Agent Team` creates a proposal-mode task plan; review and approval are explicit,
+and pause/resume/cancel/retry/reassign/conflict actions call authenticated API
+routes. The extension never starts an agent process or shell command itself.
+All patches and execution plans continue through the existing approval and
+permission services. The extension consumes the authenticated orchestration
+SSE stream and can reconnect to persisted event history. Deterministic mock
+specialists remain the offline default; a configured gateway can provide
+provider-backed decomposition, results, and reviews.
+
+## Plugin Center
+
+The Plugins view uses the backend plugin manager to list, enable, disable, and
+uninstall installed capability packs. Package validation, permission review,
+trust, signatures, health, and quarantine remain backend-controlled. The
+extension never activates plugin code in its own host.
+
 ## Memory and knowledge
 
 The Project Memory and Knowledge Documents views expose approved records and explicitly indexed sources. `yani.rememberDecision`, `yani.searchProjectMemory`, `yani.forgetMemory`, `yani.indexCurrentFile`, and `yani.disableProjectMemory` use the typed backend client. Indexing requires sign-in, project association, Workspace Trust, and the configured read permission; the extension never scans the entire workspace automatically.

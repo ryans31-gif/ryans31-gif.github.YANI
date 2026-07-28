@@ -149,6 +149,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   const executionTree = new YaniTreeProvider(() => controller.executionNodes());
   const memoryTree = new YaniTreeProvider(() => controller.memoryNodes());
   const knowledgeTree = new YaniTreeProvider(() => controller.knowledgeNodes());
+  const agentTree = new YaniTreeProvider(() => controller.agentNodes());
+  const agentTasksTree = new YaniTreeProvider(() => controller.agentTaskNodes());
+  const agentReviewsTree = new YaniTreeProvider(() => controller.agentReviewNodes());
+  const agentConflictsTree = new YaniTreeProvider(() => controller.agentConflictNodes());
+  const agentActivityTree = new YaniTreeProvider(() => controller.agentActivityNodes());
+  const unifiedProposalTree = new YaniTreeProvider(() => controller.unifiedProposalNodes());
+  const pluginsTree = new YaniTreeProvider(() => controller.pluginNodes());
   controller.setTreeProviders({
     project: projectTree,
     conversations: conversationTree,
@@ -157,6 +164,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     execution: executionTree,
     memory: memoryTree,
     knowledge: knowledgeTree,
+    agents: agentTree,
+    agentTasks: agentTasksTree,
+    agentReviews: agentReviewsTree,
+    agentConflicts: agentConflictsTree,
+    agentActivity: agentActivityTree,
+    unifiedProposal: unifiedProposalTree,
+    plugins: pluginsTree,
   });
   controller.register(context);
 
@@ -170,6 +184,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     executionTree,
     memoryTree,
     knowledgeTree,
+    agentTree,
+    agentTasksTree,
+    agentReviewsTree,
+    agentConflictsTree,
+    agentActivityTree,
+    unifiedProposalTree,
+    pluginsTree,
     previewDocuments,
     vscode.workspace.registerTextDocumentContentProvider(proposalPreviewScheme, previewDocuments),
     vscode.window.registerWebviewViewProvider(ChatViewProvider.viewType, chatView, {
@@ -182,6 +203,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     vscode.window.registerTreeDataProvider("yani.execution", executionTree),
     vscode.window.registerTreeDataProvider("yani.memory", memoryTree),
     vscode.window.registerTreeDataProvider("yani.knowledge", knowledgeTree),
+    vscode.window.registerTreeDataProvider("yani.agentTeam", agentTree),
+    vscode.window.registerTreeDataProvider("yani.agentTasks", agentTasksTree),
+    vscode.window.registerTreeDataProvider("yani.agentReviews", agentReviewsTree),
+    vscode.window.registerTreeDataProvider("yani.agentConflicts", agentConflictsTree),
+    vscode.window.registerTreeDataProvider("yani.agentActivity", agentActivityTree),
+    vscode.window.registerTreeDataProvider("yani.unifiedProposal", unifiedProposalTree),
+    vscode.window.registerTreeDataProvider("yani.plugins", pluginsTree),
     auth.onDidChange((state) => {
       void controller.authenticationChanged(state);
     }),

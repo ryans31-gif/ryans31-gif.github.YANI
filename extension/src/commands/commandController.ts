@@ -3,9 +3,13 @@ import * as vscode from "vscode";
 import type { AuthenticationState, SessionManager } from "../auth/sessionManager";
 import type { ChatSession } from "../application/chatSession";
 import type {
+  AgentDefinition,
+  AgentTask,
   ContextMode,
   ExecutionJob,
   ExecutionPlan,
+  OrchestrationRun,
+  PluginRecord,
   PermissionName,
   RuntimeCapabilities,
 } from "../core/types";
@@ -20,6 +24,7 @@ import type { ChangeHistory } from "../proposals/history";
 import type { ProposalStore } from "../proposals/proposalStore";
 import type { VscodeProposalPreview } from "../proposals/vscodePreview";
 import { validateProposal } from "../proposals/validator";
+import { parseChangeProposal } from "../proposals/parser";
 import type { ProposalWorkspaceReader } from "../proposals/validator";
 import type { ChatViewProvider } from "../ui/chatView";
 import type { YaniStatusBar } from "../ui/statusBar";
@@ -72,6 +77,25 @@ export const YANI_COMMANDS = [
   "yani.viewChangeHistory",
   "yani.clearChangeHistory",
   "yani.showStatus",
+  "yani.startAgentTeam",
+  "yani.reviewAgentPlan",
+  "yani.pauseOrchestration",
+  "yani.resumeOrchestration",
+  "yani.cancelOrchestration",
+  "yani.retryAgentTask",
+  "yani.reassignAgentTask",
+  "yani.resolveAgentConflict",
+  "yani.openUnifiedProposal",
+  "yani.showAgentActivity",
+  "yani.openPluginCenter",
+  "yani.validatePlugin",
+  "yani.enablePlugin",
+  "yani.disablePlugin",
+  "yani.reviewPluginPermissions",
+  "yani.updatePlugin",
+  "yani.rollbackPlugin",
+  "yani.uninstallPlugin",
+  "yani.createPluginProject",
 ] as const;
 
 interface TreeProviders {
@@ -82,6 +106,13 @@ interface TreeProviders {
   execution?: YaniTreeProvider;
   memory?: YaniTreeProvider;
   knowledge?: YaniTreeProvider;
+  agents?: YaniTreeProvider;
+  agentTasks?: YaniTreeProvider;
+  agentReviews?: YaniTreeProvider;
+  agentConflicts?: YaniTreeProvider;
+  agentActivity?: YaniTreeProvider;
+  unifiedProposal?: YaniTreeProvider;
+  plugins?: YaniTreeProvider;
 }
 
 export interface CommandControllerDependencies {
@@ -108,6 +139,11 @@ export class CommandController {
   private trees: TreeProviders | undefined;
   private lastExecutionPlan: ExecutionPlan | null = null;
   private lastExecutionJob: ExecutionJob | null = null;
+  private currentOrchestration: OrchestrationRun | null = null;
+  private currentAgentTasks: AgentTask[] = [];
+  private currentAgentEvents: Array<{ sequence: number; event_type: string; data: Record<string, unknown> }> = [];
+  private currentAgents: AgentDefinition[] = [];
+  private currentPlugins: PluginRecord[] = [];
 
   public constructor(private readonly dependencies: CommandControllerDependencies) {
     dependencies.view.setHandlers({
@@ -190,6 +226,25 @@ export class CommandController {
       "yani.viewChangeHistory": () => this.viewChangeHistory(),
       "yani.clearChangeHistory": () => this.clearChangeHistory(),
       "yani.showStatus": () => this.showStatus(),
+      "yani.startAgentTeam": () => this.startAgentTeam(),
+      "yani.reviewAgentPlan": () => this.reviewAgentPlan(),
+      "yani.pauseOrchestration": () => this.changeOrchestration("pause"),
+      "yani.resumeOrchestration": () => this.changeOrchestration("resume"),
+      "yani.cancelOrchestration": () => this.changeOrchestration("cancel"),
+      "yani.retryAgentTask": (taskId) => this.retryAgentTask(typeof taskId === "string" ? taskId : undefined),
+      "yani.reassignAgentTask": (taskId) => this.reassignAgentTask(typeof taskId === "string" ? taskId : undefined),
+      "yani.resolveAgentConflict": () => this.resolveAgentConflict(),
+      "yani.openUnifiedProposal": () => this.openUnifiedProposal(),
+      "yani.showAgentActivity": () => this.showAgentActivity(),
+      "yani.openPluginCenter": () => this.openPluginCenter(),
+      "yani.validatePlugin": () => this.openPluginCenter(),
+      "yani.enablePlugin": () => this.togglePlugin(true),
+      "yani.disablePlugin": () => this.togglePlugin(false),
+      "yani.reviewPluginPermissions": () => this.openPluginCenter(),
+      "yani.updatePlugin": () => this.updatePlugin(),
+      "yani.rollbackPlugin": () => this.rollbackPlugin(),
+      "yani.uninstallPlugin": () => this.uninstallPlugin(),
+      "yani.createPluginProject": () => this.createPluginProject(),
     };
     for (const command of YANI_COMMANDS) {
       context.subscriptions.push(vscode.commands.registerCommand(command, handlers[command]));
@@ -328,6 +383,84 @@ export class CommandController {
       return [actionNode("Sign in to run approved commands", "yani.signIn", "sign-in"), ...nodes];
     }
     return nodes;
+  }
+
+  public async agentNodes(): Promise<TreeNodeDefinition[]> {
+    if (this.dependencies.auth.state.status !== "signedIn") {
+      return [actionNode("Sign in to use Agent Workspace", "yani.signIn", "sign-in")];
+    }
+    if (this.currentAgents.length === 0) {
+      this.currentAgents = await this.dependencies.api.listAgents();
+    }
+    return [
+      actionNode("Start agent team", "yani.startAgentTeam", "run-all"),
+      ...this.currentAgents.map((agent) => ({
+        label: agent.name,
+        description: `${agent.enabled ? "enabled" : "disabled"} · ${agent.model_name}`,
+        icon: agent.enabled ? "person" : "circle-slash",
+      })),
+    ];
+  }
+
+  public async pluginNodes(): Promise<TreeNodeDefinition[]> {
+    if (this.dependencies.auth.state.status !== "signedIn") {
+      return [actionNode("Sign in to manage plugins", "yani.signIn", "sign-in")];
+    }
+    if (this.currentPlugins.length === 0) {
+      this.currentPlugins = await this.dependencies.api.listPlugins();
+    }
+    return [
+      actionNode("Open Plugin Center", "yani.openPluginCenter", "extensions"),
+      actionNode("Create plugin project", "yani.createPluginProject", "new-file"),
+      ...this.currentPlugins.map((plugin) => ({
+        label: plugin.name,
+        description: `${plugin.status} · ${plugin.trust_level} · ${plugin.signature_status}`,
+        icon: plugin.enabled ? "pass" : "circle-slash",
+      })),
+    ];
+  }
+
+  public agentTaskNodes(): TreeNodeDefinition[] {
+    if (this.currentOrchestration === null) {
+      return [actionNode("Start an orchestration to view tasks", "yani.startAgentTeam", "run-all")];
+    }
+    return [
+      { label: this.currentOrchestration.title, description: this.currentOrchestration.status, icon: "organization" },
+      ...this.currentAgentTasks.map((task) => ({
+        label: task.title,
+        description: `${task.status} · ${task.risk_level}`,
+        icon: task.status === "completed" ? "pass" : task.status === "failed" ? "error" : "pulse",
+        command: { command: "yani.retryAgentTask", title: "Retry agent task", arguments: [task.id] },
+      })),
+    ];
+  }
+
+  public agentReviewNodes(): TreeNodeDefinition[] {
+    return this.currentOrchestration === null
+      ? [{ label: "No active orchestration", description: "Reviews appear after a plan is started" }]
+      : [actionNode("Review agent plan", "yani.reviewAgentPlan", "check-all")];
+  }
+
+  public agentConflictNodes(): TreeNodeDefinition[] {
+    return this.currentOrchestration === null
+      ? [{ label: "No active orchestration", description: "Conflicts pause dependent tasks" }]
+      : [actionNode("Resolve agent conflict", "yani.resolveAgentConflict", "warning")];
+  }
+
+  public agentActivityNodes(): TreeNodeDefinition[] {
+    return this.currentAgentEvents.length === 0
+      ? [{ label: "No agent events", description: "Activity will appear while a run is active" }]
+      : this.currentAgentEvents.slice(-30).map((event) => ({
+          label: event.event_type,
+          description: JSON.stringify(event.data),
+          icon: "pulse",
+        }));
+  }
+
+  public unifiedProposalNodes(): TreeNodeDefinition[] {
+    return this.currentOrchestration === null
+      ? [{ label: "No unified proposal", description: "Complete an orchestration to assemble a result" }]
+      : [actionNode("Open unified proposal", "yani.openUnifiedProposal", "diff")];
   }
 
   public async memoryNodes(): Promise<TreeNodeDefinition[]> {
@@ -1103,6 +1236,265 @@ export class CommandController {
     const project = this.dependencies.projects.current?.name ?? "no project";
     const mode = this.dependencies.capabilities().notice ?? "full workspace mode";
     await vscode.window.showInformationMessage(`Yani AI: ${auth}; ${project}; ${mode}.`);
+  }
+
+  private async openPluginCenter(): Promise<void> {
+    await this.run("open plugin center", async () => {
+      this.requireSignedIn();
+      this.currentPlugins = await this.dependencies.api.listPlugins();
+      this.trees?.plugins?.refresh();
+      await vscode.commands.executeCommand("workbench.view.extension.yani");
+      await vscode.window.showInformationMessage("Review installed plugins and permissions in the Yani AI Plugin Center.");
+    });
+  }
+
+  private async togglePlugin(enabled: boolean): Promise<void> {
+    await this.run(enabled ? "enable plugin" : "disable plugin", async () => {
+      this.requireSignedIn();
+      if (this.currentPlugins.length === 0) this.currentPlugins = await this.dependencies.api.listPlugins();
+      const selected = await vscode.window.showQuickPick(this.currentPlugins.map((plugin) => ({ label: plugin.name, description: plugin.status, plugin })), { title: enabled ? "Enable plugin" : "Disable plugin" });
+      if (!selected) return;
+      await this.dependencies.api.setPluginEnabled(selected.plugin.plugin_id, enabled);
+      this.currentPlugins = await this.dependencies.api.listPlugins();
+      this.trees?.plugins?.refresh();
+    });
+  }
+
+  private async uninstallPlugin(): Promise<void> {
+    await this.run("uninstall plugin", async () => {
+      this.requireSignedIn();
+      if (this.currentPlugins.length === 0) this.currentPlugins = await this.dependencies.api.listPlugins();
+      const selected = await vscode.window.showQuickPick(this.currentPlugins.map((plugin) => ({ label: plugin.name, plugin })), { title: "Uninstall plugin" });
+      if (!selected) return;
+      const confirmation = await vscode.window.showWarningMessage(`Uninstall ${selected.plugin.name}? Plugin data is retained by default.`, { modal: true }, "Uninstall");
+      if (confirmation !== "Uninstall") return;
+      await this.dependencies.api.uninstallPlugin(selected.plugin.plugin_id);
+      this.currentPlugins = await this.dependencies.api.listPlugins();
+      this.trees?.plugins?.refresh();
+    });
+  }
+
+  private async updatePlugin(): Promise<void> {
+    await this.run("update plugin", async () => {
+      this.requireSignedIn();
+      const updates = await this.dependencies.api.listPluginUpdates();
+      if (updates.length === 0) {
+        await vscode.window.showInformationMessage("No plugin updates are available.");
+        return;
+      }
+      const selected = await vscode.window.showQuickPick(updates.map((plugin) => ({ label: plugin.name, description: `Installed ${plugin.version} · update available`, plugin })), { title: "Select plugin update" });
+      if (!selected) return;
+      const metadata = await this.dependencies.api.getPluginCatalogMetadata();
+      const targets = ((metadata.targets as { signed?: { targets?: Record<string, { custom?: Record<string, unknown> }> } } | undefined)?.signed?.targets ?? {});
+      const target = targets[selected.plugin.plugin_id]?.custom;
+      if (!target || typeof target.manifest !== "object" || target.manifest === null) {
+        await vscode.window.showWarningMessage("The catalog update has no validated manifest or permission-difference data.");
+        return;
+      }
+      const version = typeof target.version === "string" ? target.version : "unknown";
+      const notes = typeof target.release_notes === "string" ? target.release_notes : "No release notes provided.";
+      const confirmation = await vscode.window.showWarningMessage(`Update ${selected.plugin.name} to ${version}? ${notes}`, { modal: true }, "Review update");
+      if (confirmation !== "Review update") return;
+      await this.dependencies.api.updatePlugin(selected.plugin.plugin_id, { manifest: target.manifest, approved: false });
+      await vscode.window.showInformationMessage("Update plan created. Review permissions and migrations in the Plugin Center before approval.");
+      await this.openPluginCenter();
+    });
+  }
+
+  private async rollbackPlugin(): Promise<void> {
+    await this.run("rollback plugin", async () => {
+      this.requireSignedIn();
+      if (this.currentPlugins.length === 0) this.currentPlugins = await this.dependencies.api.listPlugins();
+      const selected = await vscode.window.showQuickPick(this.currentPlugins.map((plugin) => ({ label: plugin.name, description: plugin.version, plugin })), { title: "Select plugin rollback" });
+      if (!selected) return;
+      const confirmation = await vscode.window.showWarningMessage(`Rollback ${selected.plugin.name} to its retained version?`, { modal: true }, "Rollback");
+      if (confirmation !== "Rollback") return;
+      await this.dependencies.api.rollbackPlugin(selected.plugin.plugin_id);
+      this.currentPlugins = await this.dependencies.api.listPlugins();
+      this.trees?.plugins?.refresh();
+    });
+  }
+
+  private async createPluginProject(): Promise<void> {
+    await this.run("create plugin project", async () => {
+      const folder = await vscode.window.showOpenDialog({ canSelectFolders: true, canSelectFiles: false, openLabel: "Create plugin in folder" });
+      if (!folder?.[0]) return;
+      const uri = vscode.Uri.joinPath(folder[0], "plugin.json");
+      const manifest = JSON.stringify({ manifest_version: "1.0", plugin_id: "com.example.yani-plugin", name: "Yani Plugin", version: "0.1.0", description: "A Yani declarative plugin", publisher: "local", license: "UNLICENSED", entrypoint: "plugin.json", runtime: "declarative", capabilities: [], permissions: [] }, null, 2);
+      await vscode.workspace.fs.writeFile(uri, Buffer.from(manifest, "utf8"));
+      await vscode.window.showTextDocument(uri);
+    });
+  }
+
+  private async startAgentTeam(): Promise<void> {
+    await this.run("start agent team", async () => {
+      this.requireSignedIn();
+      this.requireProject();
+      const objective = await vscode.window.showInputBox({
+        title: "Start Yani specialist team",
+        prompt: "Describe the engineering request; the backend will create a bounded task graph.",
+        validateInput: (value) => value.trim() ? undefined : "An objective is required",
+      });
+      if (!objective?.trim()) return;
+      const run = await this.dependencies.api.createOrchestration({
+        project_id: this.dependencies.projects.current!.id,
+        title: objective.trim().slice(0, 120),
+        objective: objective.trim(),
+        mode: "proposal",
+        maximum_concurrent_agents: 3,
+      });
+      this.currentOrchestration = run;
+      this.currentAgentTasks = await this.dependencies.api.listAgentTasks(run.id);
+      this.currentAgentEvents = await this.dependencies.api.listOrchestrationEvents(run.id);
+      this.refreshAgentTrees();
+      await vscode.window.showInformationMessage(
+        `Agent plan created with ${this.currentAgentTasks.length} tasks. Review it before approval.`,
+        "Review plan",
+      ).then((choice) => choice === "Review plan" ? this.reviewAgentPlan() : undefined);
+    });
+  }
+
+  private async reviewAgentPlan(): Promise<void> {
+    await this.run("review agent plan", async () => {
+      if (this.currentOrchestration === null) throw new Error("Start an agent team first");
+      const lines = this.currentAgentTasks.map((task) => `${task.title} · ${task.status} · ${task.risk_level}`);
+      const choice = await vscode.window.showQuickPick(
+        [
+          { label: "Approve and start", action: "approve" },
+          { label: "Request changes", action: "changes" },
+          { label: "Keep plan paused", action: "pause" },
+          ...lines.map((label) => ({ label, action: "task" })),
+        ],
+        { title: `Agent plan · ${this.currentOrchestration.title}`, placeHolder: lines.join("\n") },
+      );
+      if (choice?.action === "approve") {
+        this.currentOrchestration = await this.dependencies.api.approveOrchestration(this.currentOrchestration.id);
+        void this.streamAgentRun(this.currentOrchestration.id);
+      } else if (choice?.action === "changes") {
+        const feedback = await vscode.window.showInputBox({ title: "Request changes", prompt: "What should the Lead Orchestrator revise?" });
+        if (feedback?.trim()) this.currentOrchestration = await this.dependencies.api.requestOrchestrationChanges(this.currentOrchestration.id, feedback.trim());
+      }
+      await this.refreshOrchestrationState();
+    });
+  }
+
+  private async changeOrchestration(action: "pause" | "resume" | "cancel"): Promise<void> {
+    await this.run(`${action} orchestration`, async () => {
+      if (this.currentOrchestration === null) throw new Error("There is no active orchestration");
+      const id = this.currentOrchestration.id;
+      this.currentOrchestration = action === "pause"
+        ? await this.dependencies.api.pauseOrchestration(id)
+        : action === "resume"
+          ? await this.dependencies.api.resumeOrchestration(id)
+          : await this.dependencies.api.cancelOrchestration(id);
+      await this.refreshOrchestrationState();
+    });
+  }
+
+  private async retryAgentTask(taskId?: string): Promise<void> {
+    await this.run("retry agent task", async () => {
+      const task = taskId === undefined
+        ? await vscode.window.showQuickPick(this.currentAgentTasks.map((item) => ({ label: item.title, item })), { title: "Retry agent task" }).then((item) => item?.item)
+        : this.currentAgentTasks.find((item) => item.id === taskId);
+      if (task === undefined) throw new Error("Select an agent task first");
+      await this.dependencies.api.retryAgentTask(task.id);
+      await this.refreshOrchestrationState();
+    });
+  }
+
+  private async reassignAgentTask(taskId?: string): Promise<void> {
+    await this.run("reassign agent task", async () => {
+      const task = taskId === undefined
+        ? await vscode.window.showQuickPick(this.currentAgentTasks.map((item) => ({ label: item.title, item })), { title: "Reassign agent task" }).then((item) => item?.item)
+        : this.currentAgentTasks.find((item) => item.id === taskId);
+      if (task === undefined) throw new Error("Select an agent task first");
+      const agents = await this.dependencies.api.listAgents();
+      const selected = await vscode.window.showQuickPick(agents.filter((agent) => agent.enabled).map((agent) => ({ label: agent.name, description: agent.role, agent })), { title: "Assign specialist" });
+      if (selected === undefined) return;
+      await this.dependencies.api.reassignAgentTask(task.id, selected.agent.id);
+      await this.refreshOrchestrationState();
+    });
+  }
+
+  private async resolveAgentConflict(): Promise<void> {
+    await this.run("resolve agent conflict", async () => {
+      if (this.currentOrchestration === null) throw new Error("There is no active orchestration");
+      const conflicts = await this.dependencies.api.listAgentConflicts(this.currentOrchestration.id);
+      const selected = await vscode.window.showQuickPick(conflicts.map((item) => ({ label: item.title, description: item.recommended_resolution, conflict: item })), { title: "Resolve agent conflict" });
+      if (selected === undefined) return;
+      const resolution = await vscode.window.showInputBox({ title: selected.conflict.title, value: selected.conflict.recommended_resolution });
+      if (!resolution?.trim()) return;
+      await this.dependencies.api.resolveAgentConflict(selected.conflict.id, resolution.trim());
+      await this.refreshOrchestrationState();
+    });
+  }
+
+  private async openUnifiedProposal(): Promise<void> {
+    await this.run("open unified proposal", async () => {
+      if (this.currentOrchestration === null) throw new Error("There is no active orchestration");
+      const result = await this.dependencies.api.getUnifiedAgentResult(this.currentOrchestration.id);
+      if (result === null) {
+        await vscode.window.showInformationMessage("The unified result is not ready yet.");
+        return;
+      }
+      const candidate = result.proposed_changes[0];
+      if (candidate !== undefined) {
+        try {
+          const proposal = parseChangeProposal(JSON.stringify(candidate));
+          this.dependencies.proposals.add(proposal);
+          this.refreshTrees();
+        } catch {
+          // Agent findings remain reviewable even when no patch-shaped proposal was returned.
+        }
+      }
+      await vscode.window.showInformationMessage(`${result.summary}\n\nRecommendations: ${result.recommendations.join("; ")}`, { modal: true });
+    });
+  }
+
+  private async showAgentActivity(): Promise<void> {
+    await this.run("show agent activity", async () => {
+      if (this.currentOrchestration === null) throw new Error("There is no active orchestration");
+      this.currentAgentEvents = await this.dependencies.api.listOrchestrationEvents(this.currentOrchestration.id);
+      const lines = this.currentAgentEvents.map((event) => `${event.sequence}: ${event.event_type} ${JSON.stringify(event.data)}`);
+      await vscode.window.showQuickPick(lines, { title: "Yani agent activity" });
+      this.refreshAgentTrees();
+    });
+  }
+
+  private async refreshOrchestrationState(): Promise<void> {
+    if (this.currentOrchestration === null) return;
+    this.currentOrchestration = await this.dependencies.api.getOrchestration(this.currentOrchestration.id);
+    this.currentAgentTasks = await this.dependencies.api.listAgentTasks(this.currentOrchestration.id);
+    this.currentAgentEvents = await this.dependencies.api.listOrchestrationEvents(this.currentOrchestration.id);
+    this.refreshAgentTrees();
+  }
+
+  private async streamAgentRun(runId: string): Promise<void> {
+    const operation = this.dependencies.operations.begin();
+    try {
+      await this.dependencies.api.streamOrchestration(runId, operation.signal, (event) => {
+        this.currentAgentEvents = this.currentAgentEvents.some((item) => item.sequence === event.sequence)
+          ? this.currentAgentEvents
+          : [...this.currentAgentEvents, event];
+        this.refreshAgentTrees();
+      });
+    } catch (error) {
+      if (!operation.signal.aborted) {
+        this.dependencies.logger.error("Agent orchestration stream failed", error, {
+          operation: "orchestration.stream",
+          runId,
+        });
+      }
+    }
+  }
+
+  private refreshAgentTrees(): void {
+    this.trees?.agents?.refresh();
+    this.trees?.agentTasks?.refresh();
+    this.trees?.agentReviews?.refresh();
+    this.trees?.agentConflicts?.refresh();
+    this.trees?.agentActivity?.refresh();
+    this.trees?.unifiedProposal?.refresh();
   }
 
   private requireSignedIn(): void {

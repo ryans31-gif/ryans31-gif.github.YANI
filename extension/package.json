@@ -23,6 +23,8 @@
   ],
   "activationEvents": [
     "onView:yani.chat",
+    "onView:yani.agentTeam",
+    "onCommand:yani.startAgentTeam",
     "onCommand:yani.openChat"
   ],
   "main": "./dist/extension.js",
@@ -84,6 +86,25 @@
       { "command": "yani.viewChangeHistory", "title": "View Change History", "category": "Yani AI" },
       { "command": "yani.clearChangeHistory", "title": "Clear Change History", "category": "Yani AI" },
       { "command": "yani.showStatus", "title": "Show Status", "category": "Yani AI" }
+      ,{ "command": "yani.startAgentTeam", "title": "Start Specialist Agent Team", "category": "Yani AI" }
+      ,{ "command": "yani.reviewAgentPlan", "title": "Review Agent Plan", "category": "Yani AI" }
+      ,{ "command": "yani.pauseOrchestration", "title": "Pause Orchestration", "category": "Yani AI" }
+      ,{ "command": "yani.resumeOrchestration", "title": "Resume Orchestration", "category": "Yani AI" }
+      ,{ "command": "yani.cancelOrchestration", "title": "Cancel Orchestration", "category": "Yani AI" }
+      ,{ "command": "yani.retryAgentTask", "title": "Retry Agent Task", "category": "Yani AI" }
+      ,{ "command": "yani.reassignAgentTask", "title": "Reassign Agent Task", "category": "Yani AI" }
+      ,{ "command": "yani.resolveAgentConflict", "title": "Resolve Agent Conflict", "category": "Yani AI" }
+      ,{ "command": "yani.openUnifiedProposal", "title": "Open Unified Agent Proposal", "category": "Yani AI" }
+      ,{ "command": "yani.showAgentActivity", "title": "Show Agent Activity", "category": "Yani AI" }
+      ,{ "command": "yani.openPluginCenter", "title": "Open Plugin Center", "category": "Yani AI" }
+      ,{ "command": "yani.validatePlugin", "title": "Validate Plugin Package", "category": "Yani AI" }
+      ,{ "command": "yani.enablePlugin", "title": "Enable Plugin", "category": "Yani AI" }
+      ,{ "command": "yani.disablePlugin", "title": "Disable Plugin", "category": "Yani AI" }
+      ,{ "command": "yani.reviewPluginPermissions", "title": "Review Plugin Permissions", "category": "Yani AI" }
+      ,{ "command": "yani.updatePlugin", "title": "Update Plugin", "category": "Yani AI" }
+      ,{ "command": "yani.rollbackPlugin", "title": "Rollback Plugin", "category": "Yani AI" }
+      ,{ "command": "yani.uninstallPlugin", "title": "Uninstall Plugin", "category": "Yani AI" }
+      ,{ "command": "yani.createPluginProject", "title": "Create Plugin Project", "category": "Yani AI" }
     ],
     "viewsContainers": {
       "activitybar": [
@@ -104,6 +125,13 @@
         { "id": "yani.execution", "name": "Execution" },
         { "id": "yani.memory", "name": "Project Memory" },
         { "id": "yani.knowledge", "name": "Knowledge Documents" }
+        ,{ "id": "yani.agentTeam", "name": "Agent Team" }
+        ,{ "id": "yani.agentTasks", "name": "Active Tasks" }
+        ,{ "id": "yani.agentReviews", "name": "Reviews" }
+        ,{ "id": "yani.agentConflicts", "name": "Conflicts" }
+        ,{ "id": "yani.agentActivity", "name": "Agent Activity" }
+        ,{ "id": "yani.unifiedProposal", "name": "Unified Proposal" }
+        ,{ "id": "yani.plugins", "name": "Plugins" }
       ]
     },
     "menus": {
