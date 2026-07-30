@@ -38,5 +38,30 @@ Backups must be checksum-verified and restore-tested in an isolated environment.
 failed health check leaves the deployment run failed and makes rollback explicit;
 database migrations are not automatically reversed when forward repair is safer.
 
+## Cloud storage and recovery acceptance
+
+The production object-storage adapter is `AwsS3Storage`. It obtains credentials
+from the AWS workload-identity chain, scopes keys as
+`<environment>/<project>/<relative-path>`, rejects traversal and public ACLs,
+and writes every object with SSE-KMS plus a SHA-256 metadata checksum. Set
+`YANI_OBJECT_STORAGE_PROVIDER=s3`, `YANI_OBJECT_STORAGE_BUCKET`,
+`YANI_OBJECT_STORAGE_REGION`, and `YANI_OBJECT_STORAGE_KMS_KEY_ID`; production
+startup rejects S3 without a customer-managed KMS key. `AwsKmsProvider` exposes
+only key state and rotation health, never plaintext key material.
+
+PostgreSQL backups use direct `pg_dump`/`pg_restore --list` invocation with a
+bounded timeout and a private backup root. The production image includes the
+PostgreSQL client. Object-storage backup manifests are uploaded through the
+same authorization boundary and are verified by checksum before a deployment
+can proceed. A real cloud acceptance run must create an isolated restore target,
+verify application records and project isolation, preserve evidence, and then
+destroy the target.
+
+The Terraform contract under `deploy/terraform` is intentionally plan-only until
+an operator supplies an AWS account, region, service scope, spending limit, and
+cleanup date. Run `terraform fmt -check -recursive`, `terraform init`,
+`terraform validate`, and `terraform test` before reviewing a staging plan. Do
+not commit state, plan files, credentials, or generated keys.
+
 See `docs/runbooks/` for incident procedures and `deploy/caddy/Caddyfile` for proxy
 headers, SSE buffering, request limits, and TLS behavior.

@@ -112,6 +112,16 @@ jobs:
       - name: Validate Kubernetes and IaC files
         run: |
           ruby -e 'require "yaml"; Dir["deploy/k8s/**/*.yaml"].each { |path| YAML.load_stream(File.read(path)) }; abort "missing Terraform contract" unless File.size?("deploy/terraform/main.tf")'
+      - name: Validate Terraform contract
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+      - name: Terraform format, init, validate, and tests
+        run: |
+          terraform fmt -check -recursive deploy/terraform
+          terraform -chdir=deploy/terraform init -backend=false -input=false
+          terraform -chdir=deploy/terraform validate
+          terraform -chdir=deploy/terraform test
       - name: Secret-safe repository scan
         run: |
           ! rg -n --hidden --glob '!**/node_modules/**' --glob '!**/.venv/**' \

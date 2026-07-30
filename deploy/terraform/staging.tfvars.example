@@ -1,0 +1,13 @@
+project = "yani-ai"
+environment = "staging"
+region = "us-east-1"
+owner = "platform-team"
+expiry_date = "2026-12-31"
+cost_center = "engineering"
+database_password_secret_arn = "arn:aws:secretsmanager:us-east-1:ACCOUNT_ID:secret:yani/staging/database"
+backend_image = "ACCOUNT_ID.dkr.ecr.us-east-1.amazonaws.com/yani-ai-staging/backend@sha256:REPLACE"
+frontend_image = "ACCOUNT_ID.dkr.ecr.us-east-1.amazonaws.com/yani-ai-staging/frontend@sha256:REPLACE"
+worker_image = "ACCOUNT_ID.dkr.ecr.us-east-1.amazonaws.com/yani-ai-staging/worker@sha256:REPLACE"
+scheduler_image = "ACCOUNT_ID.dkr.ecr.us-east-1.amazonaws.com/yani-ai-staging/scheduler@sha256:REPLACE"
+certificate_arn = "arn:aws:acm:us-east-1:ACCOUNT_ID:certificate/REPLACE"
+enable_ecs_services = false
