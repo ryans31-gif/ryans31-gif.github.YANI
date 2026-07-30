@@ -97,7 +97,10 @@ class OperationsManager:
             raise ProductionAccessDeniedError(
                 "production deployment approval requires an authorized role"
             )
-        if plan.created_by_user_id == approver:
+        if (
+            environment.environment_type is EnvironmentType.PRODUCTION
+            and plan.created_by_user_id == approver
+        ):
             raise ProductionAccessDeniedError(
                 "the proposing user cannot approve a production deployment"
             )

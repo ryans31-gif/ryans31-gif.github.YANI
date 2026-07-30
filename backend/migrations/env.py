@@ -59,12 +59,18 @@ async def run_async_migrations() -> None:
         poolclass=pool.NullPool,
     )
 
-    async with connectable.connect() as connection:
-        await connection.execute(text(f"SELECT pg_advisory_lock({MIGRATION_LOCK_ID})"))
+    # Keep the session-level lock on a dedicated connection.  Acquiring it on
+    # the migration connection would leave an implicit SQLAlchemy transaction
+    # open and could roll back an otherwise successful Alembic run on close.
+    async with connectable.connect() as lock_connection:
+        await lock_connection.execute(text(f"SELECT pg_advisory_lock({MIGRATION_LOCK_ID})"))
+        await lock_connection.commit()
         try:
-            await connection.run_sync(do_run_migrations)
+            async with connectable.connect() as migration_connection:
+                await migration_connection.run_sync(do_run_migrations)
         finally:
-            await connection.execute(text(f"SELECT pg_advisory_unlock({MIGRATION_LOCK_ID})"))
+            await lock_connection.execute(text(f"SELECT pg_advisory_unlock({MIGRATION_LOCK_ID})"))
+            await lock_connection.commit()
 
     await connectable.dispose()
 

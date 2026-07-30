@@ -108,10 +108,10 @@ async def environment(
 
 @router.get("/releases", response_model=list[Release])
 async def releases(
-    _principal: Annotated[AuthPrincipal, Depends(get_current_principal)],
-    manager: Annotated[OperationsManager, Depends(get_operations_manager)],
+    principal: Annotated[AuthPrincipal, Depends(get_current_principal)],
+    repository: Annotated[SQLAlchemyOperationsRepository, Depends(get_operations_repository)],
 ) -> list[Release]:
-    return manager.releases()
+    return list(await repository.list_releases(owner_id=UUID(principal.subject)))
 
 
 @router.post("/releases", response_model=Release, status_code=201)
@@ -129,10 +129,17 @@ async def create_release(
 @router.get("/releases/{release_id}", response_model=Release)
 async def release(
     release_id: UUID,
-    _principal: Annotated[AuthPrincipal, Depends(get_current_principal)],
+    principal: Annotated[AuthPrincipal, Depends(get_current_principal)],
     manager: Annotated[OperationsManager, Depends(get_operations_manager)],
+    repository: Annotated[SQLAlchemyOperationsRepository, Depends(get_operations_repository)],
 ) -> Release:
-    return manager.release(release_id)
+    owner_id = UUID(principal.subject)
+    result = await repository.get_release(release_id, owner_id=owner_id)
+    if result is not None:
+        return result
+    result = manager.release(release_id)
+    _owns(principal, result.created_by_user_id)
+    return result
 
 
 @router.post("/deployments/plans", response_model=DeploymentPlan, status_code=201)
@@ -142,6 +149,7 @@ async def create_plan(
     manager: Annotated[OperationsManager, Depends(get_operations_manager)],
     repository: Annotated[SQLAlchemyOperationsRepository, Depends(get_operations_repository)],
 ) -> DeploymentPlan:
+    await repository.save_environment(manager.environment(payload.environment_id))
     plan = manager.create_plan(DeploymentPlan(**payload.model_dump(), created_by_user_id=user_id))
     await repository.save_plan(plan)
     return plan
@@ -152,8 +160,11 @@ async def plan(
     plan_id: UUID,
     principal: Annotated[AuthPrincipal, Depends(get_current_principal)],
     manager: Annotated[OperationsManager, Depends(get_operations_manager)],
+    repository: Annotated[SQLAlchemyOperationsRepository, Depends(get_operations_repository)],
 ) -> DeploymentPlan:
-    result = manager.plan(plan_id)
+    result = await repository.get_plan(plan_id, owner_id=UUID(principal.subject))
+    if result is None:
+        result = manager.plan(plan_id)
     _owns(principal, result.created_by_user_id)
     return result
 
@@ -165,10 +176,16 @@ async def approve_plan(
     user_id: Annotated[UUID, Depends(get_current_user_id)],
     principal: Annotated[AuthPrincipal, Depends(get_current_principal)],
     manager: Annotated[OperationsManager, Depends(get_operations_manager)],
+    repository: Annotated[SQLAlchemyOperationsRepository, Depends(get_operations_repository)],
 ) -> DeploymentPlan:
     plan = manager.plan(plan_id)
     _owns(principal, plan.created_by_user_id)
-    return manager.approve(plan_id, approver=user_id, is_authorized=_is_operator(principal))
+    result = manager.approve(plan_id, approver=user_id, is_authorized=_is_operator(principal))
+    await repository.save_plan(result)
+    await repository.save_approval(
+        plan_id, user_id=user_id, decision="approved", comments=payload.comments
+    )
+    return result
 
 
 @router.post("/deployments/plans/{plan_id}/reject", response_model=DeploymentPlan)
@@ -177,10 +194,16 @@ async def reject_plan(
     payload: RejectRequest,
     principal: Annotated[AuthPrincipal, Depends(get_current_principal)],
     manager: Annotated[OperationsManager, Depends(get_operations_manager)],
+    repository: Annotated[SQLAlchemyOperationsRepository, Depends(get_operations_repository)],
 ) -> DeploymentPlan:
     plan = manager.plan(plan_id)
     _owns(principal, plan.created_by_user_id)
-    return manager.reject(plan_id, reason=payload.reason)
+    result = manager.reject(plan_id, reason=payload.reason)
+    await repository.save_plan(result)
+    await repository.save_approval(
+        plan_id, user_id=UUID(principal.subject), decision="rejected", comments=payload.reason
+    )
+    return result
 
 
 @router.post("/deployments/plans/{plan_id}/schedule", response_model=DeploymentPlan)
@@ -189,10 +212,12 @@ async def schedule_plan(
     scheduled_for: datetime,
     principal: Annotated[AuthPrincipal, Depends(get_current_principal)],
     manager: Annotated[OperationsManager, Depends(get_operations_manager)],
+    repository: Annotated[SQLAlchemyOperationsRepository, Depends(get_operations_repository)],
 ) -> DeploymentPlan:
     plan = manager.plan(plan_id)
     _owns(principal, plan.created_by_user_id)
     plan.scheduled_for = scheduled_for
+    await repository.save_plan(plan)
     return plan
 
 
@@ -201,6 +226,7 @@ async def run_plan(
     plan_id: UUID,
     principal: Annotated[AuthPrincipal, Depends(get_current_principal)],
     manager: Annotated[OperationsManager, Depends(get_operations_manager)],
+    repository: Annotated[SQLAlchemyOperationsRepository, Depends(get_operations_repository)],
 ) -> DeploymentRun:
     plan = manager.plan(plan_id)
     _owns(principal, plan.created_by_user_id)
@@ -209,7 +235,9 @@ async def run_plan(
         from yani_backend.application.operations.exceptions import ProductionAccessDeniedError
 
         raise ProductionAccessDeniedError("production deployment requires an operator role")
-    return manager.run(plan_id)
+    result = manager.run(plan_id)
+    await repository.save_run(result)
+    return result
 
 
 @router.get("/deployments/runs/{run_id}", response_model=DeploymentRun)
@@ -228,10 +256,13 @@ async def cancel_run(
     run_id: UUID,
     principal: Annotated[AuthPrincipal, Depends(get_current_principal)],
     manager: Annotated[OperationsManager, Depends(get_operations_manager)],
+    repository: Annotated[SQLAlchemyOperationsRepository, Depends(get_operations_repository)],
 ) -> DeploymentRun:
     result = manager.run_detail(run_id)
     _owns(principal, manager.plan(result.deployment_plan_id).created_by_user_id)
-    return manager.cancel(run_id)
+    result = manager.cancel(run_id)
+    await repository.save_run(result)
+    return result
 
 
 @router.post("/deployments/runs/{run_id}/rollback", response_model=DeploymentRun)
@@ -239,6 +270,7 @@ async def rollback_run(
     run_id: UUID,
     principal: Annotated[AuthPrincipal, Depends(get_current_principal)],
     manager: Annotated[OperationsManager, Depends(get_operations_manager)],
+    repository: Annotated[SQLAlchemyOperationsRepository, Depends(get_operations_repository)],
 ) -> DeploymentRun:
     result = manager.run_detail(run_id)
     _owns(principal, manager.plan(result.deployment_plan_id).created_by_user_id)
@@ -246,7 +278,9 @@ async def rollback_run(
         from yani_backend.application.operations.exceptions import ProductionAccessDeniedError
 
         raise ProductionAccessDeniedError("rollback requires an operator role")
-    return manager.rollback(run_id)
+    result = manager.rollback(run_id)
+    await repository.save_run(result)
+    return result
 
 
 @router.get("/operations/health")
@@ -293,24 +327,33 @@ async def create_backup(
     payload: BackupRequest,
     principal: Annotated[AuthPrincipal, Depends(get_current_principal)],
     manager: Annotated[OperationsManager, Depends(get_operations_manager)],
+    repository: Annotated[SQLAlchemyOperationsRepository, Depends(get_operations_repository)],
 ) -> BackupRecordResponse:
     if not _is_operator(principal):
         from yani_backend.application.operations.exceptions import ProductionAccessDeniedError
 
         raise ProductionAccessDeniedError("backup operations require an operator role")
-    return manager.create_backup(
+    await repository.save_environment(manager.environment(payload.environment_id))
+    record = manager.create_backup(
         payload.environment_id,
         backup_type=payload.backup_type,
         checksum=payload.checksum,
     )
+    return await repository.save_backup(record)
 
 
 @router.get("/backups", response_model=list[BackupRecordResponse])
 async def backups(
-    _principal: Annotated[AuthPrincipal, Depends(get_current_principal)],
+    principal: Annotated[AuthPrincipal, Depends(get_current_principal)],
     manager: Annotated[OperationsManager, Depends(get_operations_manager)],
+    repository: Annotated[SQLAlchemyOperationsRepository, Depends(get_operations_repository)],
 ) -> list[BackupRecordResponse]:
-    return manager.backups()
+    if not _is_operator(principal):
+        from yani_backend.application.operations.exceptions import ProductionAccessDeniedError
+
+        raise ProductionAccessDeniedError("backup history requires an operator role")
+    persisted = list(await repository.list_backups())
+    return persisted or manager.backups()
 
 
 @router.post("/backups/{backup_id}/verify", response_model=BackupRecordResponse)
@@ -319,12 +362,14 @@ async def verify_backup(
     payload: VerifyBackupRequest,
     principal: Annotated[AuthPrincipal, Depends(get_current_principal)],
     manager: Annotated[OperationsManager, Depends(get_operations_manager)],
+    repository: Annotated[SQLAlchemyOperationsRepository, Depends(get_operations_repository)],
 ) -> BackupRecordResponse:
     if not _is_operator(principal):
         from yani_backend.application.operations.exceptions import ProductionAccessDeniedError
 
         raise ProductionAccessDeniedError("backup verification requires an operator role")
-    return manager.verify_backup(backup_id, checksum=payload.checksum)
+    record = manager.verify_backup(backup_id, checksum=payload.checksum)
+    return await repository.save_backup(record)
 
 
 @router.post("/backups/{backup_id}/restore-test", response_model=BackupRecordResponse)
@@ -332,9 +377,11 @@ async def restore_test(
     backup_id: UUID,
     principal: Annotated[AuthPrincipal, Depends(get_current_principal)],
     manager: Annotated[OperationsManager, Depends(get_operations_manager)],
+    repository: Annotated[SQLAlchemyOperationsRepository, Depends(get_operations_repository)],
 ) -> BackupRecordResponse:
     if not _is_operator(principal):
         from yani_backend.application.operations.exceptions import ProductionAccessDeniedError
 
         raise ProductionAccessDeniedError("restore tests require an operator role")
-    return manager.restore_test(backup_id)
+    record = manager.restore_test(backup_id)
+    return await repository.save_backup(record)
