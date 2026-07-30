@@ -225,6 +225,25 @@ class SQLAlchemyOperationsRepository:
             await session.commit()
         return run
 
+    async def get_run(self, run_id: UUID) -> DeploymentRun | None:
+        async with self._database.session() as session:
+            model = await session.get(DeploymentRunModel, run_id)
+        if model is None:
+            return None
+        return DeploymentRun(
+            id=model.id,
+            deployment_plan_id=model.deployment_plan_id,
+            status=model.status,
+            started_at=model.started_at,
+            completed_at=model.completed_at,
+            failure_reason=model.failure_reason,
+            previous_release_id=model.previous_release_id,
+            resulting_release_id=model.resulting_release_id,
+            health_check_status=model.health_check_status,
+            rollback_run_id=model.rollback_run_id,
+            events=model.events,
+        )
+
     async def save_backup(self, record: BackupRecordResponse) -> BackupRecordResponse:
         async with self._database.session() as session:
             model = await session.get(BackupRecordModel, record.id)

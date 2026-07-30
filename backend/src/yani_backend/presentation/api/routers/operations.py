@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
+from yani_backend.application.operations.exceptions import DeploymentNotFoundError
 from yani_backend.application.operations.manager import OperationsManager
 from yani_backend.application.operations.schemas import (
     BackupRecordResponse,
@@ -245,9 +246,19 @@ async def run_detail(
     run_id: UUID,
     principal: Annotated[AuthPrincipal, Depends(get_current_principal)],
     manager: Annotated[OperationsManager, Depends(get_operations_manager)],
+    repository: Annotated[SQLAlchemyOperationsRepository, Depends(get_operations_repository)],
 ) -> DeploymentRun:
-    result = manager.run_detail(run_id)
-    _owns(principal, manager.plan(result.deployment_plan_id).created_by_user_id)
+    try:
+        result = manager.run_detail(run_id)
+    except DeploymentNotFoundError:
+        persisted = await repository.get_run(run_id)
+        if persisted is None:
+            raise DeploymentNotFoundError("deployment run not found") from None
+        result = persisted
+    plan = await repository.get_plan(result.deployment_plan_id, owner_id=UUID(principal.subject))
+    if plan is None:
+        plan = manager.plan(result.deployment_plan_id)
+    _owns(principal, plan.created_by_user_id)
     return result
 
 
