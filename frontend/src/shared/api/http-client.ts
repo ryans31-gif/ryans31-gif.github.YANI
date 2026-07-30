@@ -30,7 +30,12 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
 }
 
 export function buildApiUrl(path: string): string {
-  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  let normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  // Feature clients historically used both `/resource` and `/api/v1/resource`.
+  // Keep both forms safe when the configured base already contains the API prefix.
+  if (env.apiBaseUrl.endsWith("/api/v1") && normalizedPath.startsWith("/api/v1/")) {
+    normalizedPath = normalizedPath.slice("/api/v1".length);
+  }
   return `${env.apiBaseUrl}${normalizedPath}`;
 }
 
