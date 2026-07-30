@@ -41,6 +41,15 @@ from yani_backend.infrastructure.database.models.memory import (
     MemoryVersion,
     RetrievalEvent,
 )
+from yani_backend.infrastructure.database.models.operations import (
+    BackupRecord,
+    DeploymentApproval,
+    DeploymentEnvironment,
+    DeploymentPlan,
+    DeploymentRun,
+    Incident,
+    Release,
+)
 from yani_backend.infrastructure.database.models.plugin_events import PluginEventOutbox
 from yani_backend.infrastructure.database.models.plugins import (
     InstalledPlugin,
@@ -73,13 +82,19 @@ __all__ = [
     "AgentReview",
     "AgentTask",
     "AgentTaskDependency",
+    "BackupRecord",
     "Conversation",
+    "DeploymentApproval",
+    "DeploymentEnvironment",
+    "DeploymentPlan",
+    "DeploymentRun",
     "ExecutionArtifact",
     "ExecutionCommand",
     "ExecutionJob",
     "ExecutionLog",
     "ExecutionPlan",
     "FileTaskOwnership",
+    "Incident",
     "InstalledPlugin",
     "KnowledgeChunk",
     "KnowledgeDocument",
@@ -106,6 +121,7 @@ __all__ = [
     "PromptTemplate",
     "Publisher",
     "PublisherIdentity",
+    "Release",
     "RetrievalEvent",
     "RevokedPublisherIdentity",
     "Role",

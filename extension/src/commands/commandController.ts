@@ -96,6 +96,14 @@ export const YANI_COMMANDS = [
   "yani.rollbackPlugin",
   "yani.uninstallPlugin",
   "yani.createPluginProject",
+  "yani.openOperationsCenter",
+  "yani.createStagingDeploymentPlan",
+  "yani.reviewDeploymentPlan",
+  "yani.deployStaging",
+  "yani.viewDeploymentLogs",
+  "yani.runProductionReadinessCheck",
+  "yani.viewServiceHealth",
+  "yani.rollbackDeployment",
 ] as const;
 
 interface TreeProviders {
@@ -245,6 +253,14 @@ export class CommandController {
       "yani.rollbackPlugin": () => this.rollbackPlugin(),
       "yani.uninstallPlugin": () => this.uninstallPlugin(),
       "yani.createPluginProject": () => this.createPluginProject(),
+      "yani.openOperationsCenter": () => this.openOperationsCenter(),
+      "yani.createStagingDeploymentPlan": () => this.createStagingDeploymentPlan(),
+      "yani.reviewDeploymentPlan": () => this.openOperationsCenter(),
+      "yani.deployStaging": () => this.openOperationsCenter(),
+      "yani.viewDeploymentLogs": () => this.openOperationsCenter(),
+      "yani.runProductionReadinessCheck": () => this.checkOperationsHealth(),
+      "yani.viewServiceHealth": () => this.checkOperationsHealth(),
+      "yani.rollbackDeployment": () => this.openOperationsCenter(),
     };
     for (const command of YANI_COMMANDS) {
       context.subscriptions.push(vscode.commands.registerCommand(command, handlers[command]));
@@ -1245,6 +1261,39 @@ export class CommandController {
       this.trees?.plugins?.refresh();
       await vscode.commands.executeCommand("workbench.view.extension.yani");
       await vscode.window.showInformationMessage("Review installed plugins and permissions in the Yani AI Plugin Center.");
+    });
+  }
+
+  private async openOperationsCenter(): Promise<void> {
+    await this.run("open operations center", async () => {
+      this.requireSignedIn();
+      await vscode.commands.executeCommand("workbench.view.extension.yani");
+      await vscode.window.showInformationMessage("Review deployment plans, approvals, health, and backups in the Operations Center.");
+    });
+  }
+
+  private async checkOperationsHealth(): Promise<void> {
+    await this.run("operations health", async () => {
+      this.requireSignedIn();
+      const health = await this.dependencies.api.getOperationsHealth();
+      const status = typeof health.status === "string" ? health.status : "unknown";
+      await vscode.window.showInformationMessage(`Yani operations health: ${status}.`);
+    });
+  }
+
+  private async createStagingDeploymentPlan(): Promise<void> {
+    await this.run("create staging deployment plan", async () => {
+      this.requireSignedIn();
+      const environments = await this.dependencies.api.listOperationEnvironments();
+      const releases = await this.dependencies.api.listReleases();
+      const environment = environments.find((item) => item.environment_type === "staging") ?? environments[0];
+      const release = releases[0];
+      if (!environment || !release) throw new Error("A staging environment and release are required");
+      const purpose = await vscode.window.showInputBox({ prompt: "Purpose for the staging deployment plan" });
+      if (!purpose) return;
+      const plan = await this.dependencies.api.createDeploymentPlan({ environment_id: environment.id, release_id: release.id, purpose, rollback_plan: "Restore the previous immutable release." });
+      const planIdentifier = typeof plan.id === "string" ? plan.id : "created";
+      await vscode.window.showInformationMessage(`Deployment plan ${planIdentifier} is awaiting review.`);
     });
   }
 

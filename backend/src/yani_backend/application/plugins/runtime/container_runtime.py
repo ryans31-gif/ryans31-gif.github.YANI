@@ -1,13 +1,10 @@
 """Container-isolated plugin runtime through a dedicated runner worker."""
 
-import asyncio
-import base64
-import json
-import shutil
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+import httpx
 
 from yani_backend.application.plugins.runtime.base import RuntimeResult
 
@@ -23,6 +20,8 @@ class ContainerRuntimeConfig:
     process_limit: int = 128
     timeout_seconds: float = 30.0
     output_limit: int = 100_000
+    runner_url: str | None = None
+    runner_token: str | None = None
 
 
 class ContainerRuntime:
@@ -30,7 +29,6 @@ class ContainerRuntime:
 
     def __init__(self, config: ContainerRuntimeConfig) -> None:
         self.config = config
-        self._worker: asyncio.subprocess.Process | None = None
         self._last_result = RuntimeResult(False, safe_error="inactive")
 
     def docker_arguments(self, entrypoint: str) -> list[str]:
@@ -64,45 +62,52 @@ class ContainerRuntime:
 
     async def activate(self, entrypoint: str, *, declarations: dict[str, Any]) -> RuntimeResult:
         del declarations
-        if shutil.which("docker") is None:
-            self._last_result = RuntimeResult(False, safe_error="docker runner is unavailable")
+        if self.config.runner_url is None or self.config.runner_token is None:
+            self._last_result = RuntimeResult(
+                False, safe_error="dedicated plugin runner is not configured"
+            )
             return self._last_result
         try:
-            args = self.docker_arguments(entrypoint)
+            if self.config.package_root is None:
+                raise ValueError("container runtime package root is not configured")
+            package_root = self.config.package_root.resolve()
+            candidate = (package_root / entrypoint).resolve()
+            if candidate == package_root or package_root not in candidate.parents:
+                raise ValueError("plugin entrypoint escapes package root")
         except ValueError as exc:
             self._last_result = RuntimeResult(False, safe_error=str(exc))
             return self._last_result
-        spec = base64.b64encode(json.dumps({"args": args}).encode("utf-8"))
-        self._worker = await asyncio.create_subprocess_exec(
-            sys.executable,
-            "-m",
-            "yani_backend.application.plugins.runtime.runner_worker",
-            stdin=asyncio.subprocess.PIPE,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE,
-        )
         try:
-            stdout, stderr = await asyncio.wait_for(
-                self._worker.communicate(spec), timeout=self.config.timeout_seconds
+            async with httpx.AsyncClient(
+                trust_env=False, timeout=self.config.timeout_seconds + 5
+            ) as client:
+                response = await client.post(
+                    f"{self.config.runner_url.rstrip('/')}/run",
+                    headers={"X-Runner-Token": self.config.runner_token},
+                    json={
+                        "image": self.config.image,
+                        "entrypoint": "sh",
+                        "package_relative_path": entrypoint,
+                        "timeout_seconds": self.config.timeout_seconds,
+                    },
+                )
+                response.raise_for_status()
+                payload = response.json()
+            output = str(payload.get("stdout", ""))[: self.config.output_limit]
+            exit_code = payload.get("exit_code")
+            self._last_result = RuntimeResult(
+                exit_code == 0,
+                {"output": output, "network_enabled": False, "exit_code": exit_code},
+                None if exit_code == 0 else "container plugin failed",
             )
-        except TimeoutError:
-            await self.shutdown()
-            self._last_result = RuntimeResult(False, safe_error="container plugin timed out")
-            return self._last_result
-        output = (stdout + stderr)[: self.config.output_limit].decode("utf-8", errors="replace")
-        self._last_result = RuntimeResult(
-            self._worker.returncode == 0,
-            {"output": output, "network_enabled": self.config.network_enabled},
-            None if self._worker.returncode == 0 else "container plugin failed",
-        )
-        self._worker = None
+        except (httpx.HTTPError, ValueError, TypeError) as exc:
+            self._last_result = RuntimeResult(
+                False, safe_error=f"plugin runner failed: {type(exc).__name__}"
+            )
         return self._last_result
 
     async def health_check(self) -> RuntimeResult:
         return self._last_result
 
     async def shutdown(self) -> None:
-        if self._worker is not None and self._worker.returncode is None:
-            self._worker.kill()
-            await self._worker.wait()
-        self._worker = None
+        return None

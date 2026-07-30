@@ -72,6 +72,8 @@ class PluginManager:
         signing_policy: SigningPolicyConfig | None = None,
         verifier: SigstoreVerifier | None = None,
         container_image: str = "yani-plugin-runner:latest",
+        runner_url: str | None = None,
+        runner_token: str | None = None,
         event_bus: RedisPluginEventBus | None = None,
     ) -> None:
         self._repository = repository
@@ -84,6 +86,8 @@ class PluginManager:
         )
         self._verifier = verifier or SigstoreVerifier(self._signing_policy)
         self._container_image = container_image
+        self._runner_url = runner_url
+        self._runner_token = runner_token
         self._event_bus = event_bus
 
     async def _publish_event(
@@ -375,7 +379,12 @@ class PluginManager:
             return ProcessRuntime(root=package_path)
         if manifest.runtime.value == "container" and package_path is not None:
             return ContainerRuntime(
-                ContainerRuntimeConfig(image=self._container_image, package_root=package_path)
+                ContainerRuntimeConfig(
+                    image=self._container_image,
+                    package_root=package_path,
+                    runner_url=self._runner_url,
+                    runner_token=self._runner_token,
+                )
             )
         if manifest.runtime.value == "wasm" and package_path is not None:
             return WasmRuntime(WasmRuntimeConfig(package_root=package_path))

@@ -94,3 +94,25 @@ jobs:
       - run: curl --fail --retry 5 --retry-delay 2 http://localhost:3000/
       - if: always()
         run: docker compose down --volumes
+
+  operations-validation:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate production Compose contract
+        env:
+          POSTGRES_DB: yani
+          POSTGRES_USER: yani
+          POSTGRES_PASSWORD: ci-placeholder
+          YANI_JWT_SECRET_KEY: ci-placeholder-production-secret-123456789
+          YANI_MIGRATION_APPROVED: "true"
+        run: docker compose -f docker-compose.production.yml config --quiet
+      - name: Validate Kubernetes and IaC files
+        run: |
+          ruby -e 'require "yaml"; Dir["deploy/k8s/**/*.yaml"].each { |path| YAML.load_stream(File.read(path)) }; abort "missing Terraform contract" unless File.size?("deploy/terraform/main.tf")'
+      - name: Secret-safe repository scan
+        run: |
+          ! rg -n --hidden --glob '!**/node_modules/**' --glob '!**/.venv/**' \
+            '(sk-[A-Za-z0-9]{20,}|-----BEGIN (RSA|EC|OPENSSH) PRIVATE KEY-----|AKIA[0-9A-Z]{16})' .

@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/yani"
     database_echo: bool = False
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
-    docs_enabled: bool = True
+    docs_enabled: bool = False
     jwt_secret_key: SecretStr = SecretStr("development-only-change-me-at-least-32-chars")
     jwt_issuer: str = "yani-ai"
     jwt_audience: str = "yani-ai-clients"
@@ -161,6 +161,10 @@ class Settings(BaseSettings):
     plugin_runner_url: str | None = Field(
         default=None, validation_alias=AliasChoices("PLUGIN_RUNNER_URL", "YANI_PLUGIN_RUNNER_URL")
     )
+    plugin_runner_token: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices("PLUGIN_RUNNER_TOKEN", "YANI_PLUGIN_RUNNER_TOKEN"),
+    )
     plugin_container_image: str = Field(
         default="yani-plugin-runner:latest",
         validation_alias=AliasChoices("PLUGIN_CONTAINER_IMAGE", "YANI_PLUGIN_CONTAINER_IMAGE"),
@@ -168,6 +172,51 @@ class Settings(BaseSettings):
     plugin_redis_url: str | None = Field(
         default=None, validation_alias=AliasChoices("PLUGIN_REDIS_URL", "YANI_PLUGIN_REDIS_URL")
     )
+    public_url: str = Field(
+        default="https://localhost",
+        validation_alias=AliasChoices("PUBLIC_URL", "YANI_PUBLIC_URL"),
+    )
+    trusted_proxies: list[str] = Field(default_factory=list)
+    queue_redis_url: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("QUEUE_REDIS_URL", "YANI_QUEUE_REDIS_URL"),
+    )
+    queue_environment: str = Field(default="development", min_length=1, max_length=40)
+    worker_concurrency: int = Field(default=2, ge=1, le=64)
+    worker_queues: list[str] = Field(
+        default_factory=lambda: [
+            "general",
+            "agent",
+            "indexing",
+            "embedding",
+            "plugin",
+            "execution",
+            "notifications",
+            "maintenance",
+            "backups",
+        ]
+    )
+    queue_job_timeout_seconds: int = Field(default=900, ge=1, le=86400)
+    queue_max_retries: int = Field(default=3, ge=0, le=10)
+    object_storage_provider: Literal["local", "s3", "mock"] = "mock"
+    object_storage_root: str = ".yani/storage"
+    object_storage_endpoint: str | None = None
+    object_storage_bucket: str = "yani"
+    object_storage_secure: bool = True
+    secret_provider: Literal["environment", "mounted", "cloud", "mock"] = "environment"
+    mounted_secret_root: str = "/run/secrets"
+    maintenance_mode: bool = False
+    rate_limit_requests_per_minute: int = Field(default=120, ge=1, le=10000)
+    metrics_enabled: bool = True
+    tracing_enabled: bool = False
+    otel_endpoint: str | None = None
+    backup_root: str = ".yani/backups"
+    backup_retention_days: int = Field(default=30, ge=1, le=3650)
+    deployment_strategy: Literal["rolling", "blue_green", "canary"] = "rolling"
+    backend_replicas: int = Field(default=1, ge=1, le=32)
+    worker_replicas: int = Field(default=1, ge=1, le=32)
+    scheduler_replicas: int = Field(default=1, ge=1, le=4)
+    allow_mock_provider_in_production: bool = False
     host: str = "0.0.0.0"
     port: int = Field(default=8000, ge=1, le=65535)
 
@@ -175,11 +224,25 @@ class Settings(BaseSettings):
     def reject_development_secret_in_production(self) -> "Settings":
         """Prevent an accidental production deployment with the scaffold secret."""
         secret = self.jwt_secret_key.get_secret_value()
-        if self.app_env == "production" and (
-            secret == "development-only-change-me-at-least-32-chars" or len(secret) < 32
-        ):
-            message = "YANI_JWT_SECRET_KEY must be a non-default value of at least 32 characters"
-            raise ValueError(message)
+        if self.app_env == "production":
+            if secret == "development-only-change-me-at-least-32-chars" or len(secret) < 32:
+                raise ValueError(
+                    "YANI_JWT_SECRET_KEY must be a non-default value of at least 32 characters"
+                )
+            if not self.public_url.startswith("https://"):
+                raise ValueError("YANI_PUBLIC_URL must use HTTPS in production")
+            if "*" in self.cors_origins:
+                raise ValueError("wildcard CORS is not allowed in production")
+            if self.docs_enabled:
+                raise ValueError("API documentation must be disabled in production")
+            if self.ai_provider == "mock" and not self.allow_mock_provider_in_production:
+                raise ValueError("mock AI provider requires explicit production opt-in")
+            if self.object_storage_endpoint and not self.object_storage_endpoint.startswith(
+                "https://"
+            ):
+                raise ValueError("object storage endpoint must use HTTPS in production")
+            if self.object_storage_provider == "local":
+                raise ValueError("production requires external object storage")
         return self
 
 

@@ -25,6 +25,7 @@ from yani_backend.application.memory import (
     OpenAICompatibleEmbeddingProvider,
     PgVectorStore,
 )
+from yani_backend.application.operations.manager import OperationsManager
 from yani_backend.application.orchestration.manager import OrchestrationManager
 from yani_backend.application.orchestrator import (
     ENGINEERING_SYSTEM_PROMPT,
@@ -57,6 +58,7 @@ from yani_backend.infrastructure.database.repositories import (
     SQLAlchemyExecutionRepository,
     SQLAlchemyIdentityRepository,
     SQLAlchemyMemoryRepository,
+    SQLAlchemyOperationsRepository,
     SQLAlchemyOrchestrationRepository,
     SQLAlchemyPluginRepository,
     SQLAlchemyProjectRepository,
@@ -224,6 +226,12 @@ def create_app(
         signing_policy=plugin_signing_policy,
         verifier=SigstoreVerifier(plugin_signing_policy),
         container_image=resolved_settings.plugin_container_image,
+        runner_url=resolved_settings.plugin_runner_url,
+        runner_token=(
+            resolved_settings.plugin_runner_token.get_secret_value()
+            if resolved_settings.plugin_runner_token
+            else None
+        ),
         event_bus=plugin_event_bus,
     )
     catalog_signer = None
@@ -245,6 +253,8 @@ def create_app(
             raise ValueError("PLUGIN_CATALOG_PRIVATE_KEY is not a valid Ed25519 key") from exc
         catalog_signer = CatalogSigner(private_key, resolved_settings.plugin_catalog_key_id)
     plugin_catalog_service = PluginCatalogService(catalog_signer)
+    operations_manager = OperationsManager(strategy=resolved_settings.deployment_strategy)
+    operations_repository = SQLAlchemyOperationsRepository(cast(Database, resolved_database))
     conversation_orchestrator = ConversationOrchestrator(
         conversations=conversation_service,
         messages=message_service,
@@ -303,5 +313,7 @@ def create_app(
         orchestration_manager=orchestration_manager,
         plugin_manager=plugin_manager,
         plugin_catalog_service=plugin_catalog_service,
+        operations_manager=operations_manager,
+        operations_repository=operations_repository,
         lifespan=lifespan,
     )

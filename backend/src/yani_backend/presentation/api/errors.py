@@ -41,6 +41,13 @@ from yani_backend.application.memory.exceptions import (
     UnauthorizedMemoryAccessError,
     VectorStoreUnavailableError,
 )
+from yani_backend.application.operations.exceptions import (
+    BackupVerificationError,
+    DeploymentApprovalRequiredError,
+    DeploymentHealthError,
+    DeploymentNotFoundError,
+    ProductionAccessDeniedError,
+)
 from yani_backend.application.plugins.exceptions import (
     PluginConflictError,
     PluginPermissionError,
@@ -145,6 +152,15 @@ async def application_error_handler(
     elif isinstance(exc, (PluginPermissionError, PluginVerificationError)):
         status_code = HTTPStatus.UNPROCESSABLE_ENTITY
     elif isinstance(exc, (PluginConflictError, PluginStateError)):
+        status_code = HTTPStatus.CONFLICT
+    elif isinstance(exc, (ProductionAccessDeniedError,)):
+        status_code = HTTPStatus.FORBIDDEN
+    elif isinstance(exc, DeploymentNotFoundError):
+        status_code = HTTPStatus.NOT_FOUND
+    elif isinstance(
+        exc,
+        (DeploymentApprovalRequiredError, BackupVerificationError, DeploymentHealthError),
+    ):
         status_code = HTTPStatus.CONFLICT
     elif isinstance(exc, FeatureUnavailableError):
         status_code = HTTPStatus.NOT_IMPLEMENTED

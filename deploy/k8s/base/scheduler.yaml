@@ -1,0 +1,17 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: yani-scheduler}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: yani-scheduler}}
+  template:
+    metadata: {labels: {app: yani-scheduler}}
+    spec:
+      securityContext: {runAsNonRoot: true}
+      containers:
+        - name: scheduler
+          image: ghcr.io/example/yani-backend:replace-with-digest
+          command: [python, -m, yani_backend.scheduler]
+          envFrom:
+            - configMapRef: {name: yani-config}
+            - secretRef: {name: yani-secrets}

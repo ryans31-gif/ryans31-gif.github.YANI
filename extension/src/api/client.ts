@@ -188,6 +188,26 @@ export class ApiClient {
     return this.request<PluginRecord>(`/plugins/${encodeURIComponent(pluginId)}/rollback`, { method: "POST", signal, retryable: false });
   }
 
+  public listOperationEnvironments(signal?: AbortSignal): Promise<Array<Record<string, unknown>>> {
+    return this.request<Array<Record<string, unknown>>>("/operations/environments", { signal });
+  }
+
+  public listReleases(signal?: AbortSignal): Promise<Array<Record<string, unknown>>> {
+    return this.request<Array<Record<string, unknown>>>("/releases", { signal });
+  }
+
+  public createDeploymentPlan(payload: Record<string, unknown>, signal?: AbortSignal): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>("/deployments/plans", { method: "POST", body: JSON.stringify(payload), signal, retryable: false });
+  }
+
+  public approveDeploymentPlan(planId: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>(`/deployments/plans/${encodeURIComponent(planId)}/approve`, { method: "POST", body: JSON.stringify({ comments: "Approved from VS Code" }), signal, retryable: false });
+  }
+
+  public getOperationsHealth(signal?: AbortSignal): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>("/operations/health", { signal });
+  }
+
   public getExecutionCapabilities(signal?: AbortSignal): Promise<RunnerCapability[]> {
     return this.request<RunnerCapability[]>("/execution/capabilities", { signal });
   }

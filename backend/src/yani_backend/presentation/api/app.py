@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.types import Lifespan
 
 from yani_backend.application.execution.manager import ExecutionManager
+from yani_backend.application.operations.manager import OperationsManager
 from yani_backend.application.orchestration.manager import OrchestrationManager
 from yani_backend.application.orchestrator import ConversationOrchestrator
 from yani_backend.application.plugins.manager import PluginManager
@@ -23,6 +24,9 @@ from yani_backend.application.services import (
     ReadinessService,
 )
 from yani_backend.application.services.memory_service import MemoryService
+from yani_backend.infrastructure.database.repositories.operations import (
+    SQLAlchemyOperationsRepository,
+)
 from yani_backend.presentation.api.errors import register_exception_handlers
 from yani_backend.presentation.api.middleware import RequestIdMiddleware
 from yani_backend.presentation.api.routers import api_router
@@ -58,6 +62,8 @@ def create_http_app(
     orchestration_manager: OrchestrationManager,
     plugin_manager: PluginManager,
     plugin_catalog_service: PluginCatalogService,
+    operations_manager: OperationsManager,
+    operations_repository: SQLAlchemyOperationsRepository,
     lifespan: Lifespan[FastAPI],
 ) -> FastAPI:
     """Create the HTTP adapter from already-wired application dependencies."""
@@ -88,6 +94,8 @@ def create_http_app(
     app.state.orchestration_manager = orchestration_manager
     app.state.plugin_manager = plugin_manager
     app.state.plugin_catalog_service = plugin_catalog_service
+    app.state.operations_manager = operations_manager
+    app.state.operations_repository = operations_repository
 
     register_exception_handlers(app)
 

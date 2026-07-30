@@ -13,6 +13,7 @@ from yani_backend.presentation.api.routers.execution import router as execution_
 from yani_backend.presentation.api.routers.execution_stream import router as execution_stream_router
 from yani_backend.presentation.api.routers.health import router as health_router
 from yani_backend.presentation.api.routers.memory import router as memory_router
+from yani_backend.presentation.api.routers.operations import router as operations_router
 from yani_backend.presentation.api.routers.orchestration_stream import (
     router as orchestration_stream_router,
 )
@@ -49,6 +50,7 @@ for router in (
     plugins_router,
     plugin_catalog_router,
     plugin_updates_router,
+    operations_router,
 ):
     api_router.include_router(router)
 

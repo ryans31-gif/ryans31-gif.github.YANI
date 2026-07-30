@@ -1,0 +1,31 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: yani-worker}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: yani-worker}}
+  template:
+    metadata: {labels: {app: yani-worker}}
+    spec:
+      securityContext: {runAsNonRoot: true}
+      containers:
+        - name: worker
+          image: ghcr.io/example/yani-backend:replace-with-digest
+          command: [python, -m, yani_backend.worker]
+          envFrom:
+            - configMapRef: {name: yani-config}
+            - secretRef: {name: yani-secrets}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: 1000m, memory: 1Gi}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {name: yani-worker}
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: yani-worker}
+  minReplicas: 1
+  maxReplicas: 8
+  metrics:
+    - type: Resource
+      resource: {name: cpu, target: {type: Utilization, averageUtilization: 70}}

@@ -64,6 +64,13 @@ EXPECTED_TABLES = {
     "plugin_signature_verifications",
     "plugin_revoked_publisher_identities",
     "plugin_event_outbox",
+    "deployment_environments",
+    "releases",
+    "deployment_plans",
+    "deployment_runs",
+    "deployment_approvals",
+    "backup_records",
+    "incidents",
 }
 
 

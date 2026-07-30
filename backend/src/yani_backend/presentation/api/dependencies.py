@@ -8,6 +8,7 @@ from fastapi.security import OAuth2PasswordBearer
 
 from yani_backend.application.errors import AuthenticationError
 from yani_backend.application.execution.manager import ExecutionManager
+from yani_backend.application.operations.manager import OperationsManager
 from yani_backend.application.orchestration.manager import OrchestrationManager
 from yani_backend.application.orchestrator import ConversationOrchestrator
 from yani_backend.application.plugins.manager import PluginManager
@@ -28,6 +29,9 @@ from yani_backend.application.services import (
 )
 from yani_backend.application.services.memory_service import MemoryService
 from yani_backend.application.services.plugin_catalog_service import PluginCatalogService
+from yani_backend.infrastructure.database.repositories.operations import (
+    SQLAlchemyOperationsRepository,
+)
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/token")
 
@@ -114,3 +118,11 @@ def get_plugin_manager(request: Request) -> PluginManager:
 
 def get_plugin_catalog_service(request: Request) -> PluginCatalogService:
     return cast(PluginCatalogService, request.app.state.plugin_catalog_service)
+
+
+def get_operations_manager(request: Request) -> OperationsManager:
+    return cast(OperationsManager, request.app.state.operations_manager)
+
+
+def get_operations_repository(request: Request) -> SQLAlchemyOperationsRepository:
+    return cast(SQLAlchemyOperationsRepository, request.app.state.operations_repository)

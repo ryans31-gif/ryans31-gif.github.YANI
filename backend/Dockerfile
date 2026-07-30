@@ -11,10 +11,20 @@ RUN python -m pip wheel --constraint constraints.txt --wheel-dir /wheels .
 
 FROM python:3.12-slim AS runtime
 
+ARG VERSION=0.1.0
+ARG SOURCE_COMMIT=unknown
+ARG BUILD_TIME=unknown
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_NO_CACHE_DIR=1
+
+LABEL org.opencontainers.image.title="Yani AI backend" \
+      org.opencontainers.image.version="$VERSION" \
+      org.opencontainers.image.revision="$SOURCE_COMMIT" \
+      org.opencontainers.image.created="$BUILD_TIME" \
+      org.opencontainers.image.licenses="UNLICENSED"
 
 RUN groupadd --system yani && useradd --system --gid yani --create-home yani
 WORKDIR /app

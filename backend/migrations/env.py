@@ -4,7 +4,7 @@ import asyncio
 from logging.config import fileConfig
 
 from alembic import context
-from sqlalchemy import Connection, pool
+from sqlalchemy import Connection, pool, text
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from yani_backend.infrastructure.config import get_settings
@@ -21,6 +21,7 @@ config.set_main_option(
     get_settings().database_url.replace("%", "%%"),
 )
 target_metadata = Base.metadata
+MIGRATION_LOCK_ID = 7_891_024_611
 
 
 def run_migrations_offline() -> None:
@@ -59,7 +60,11 @@ async def run_async_migrations() -> None:
     )
 
     async with connectable.connect() as connection:
-        await connection.run_sync(do_run_migrations)
+        await connection.execute(text(f"SELECT pg_advisory_lock({MIGRATION_LOCK_ID})"))
+        try:
+            await connection.run_sync(do_run_migrations)
+        finally:
+            await connection.execute(text(f"SELECT pg_advisory_unlock({MIGRATION_LOCK_ID})"))
 
     await connectable.dispose()
 

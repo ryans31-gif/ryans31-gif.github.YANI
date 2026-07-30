@@ -165,6 +165,24 @@ publisher administration, long-running plugin-runner deployment, and manual
 interactive approval workflows remain deployment/QA activities documented in
 the final verification report.
 
+## Production cloud deployment and operations
+
+Milestone 10 adds a safe operations foundation. Track A is a single-server
+`docker-compose.production.yml` stack with PostgreSQL/pgvector, Redis, API,
+frontend, bounded worker and scheduler processes, and a Caddy reverse proxy.
+It uses immutable image references, non-root images, internal service networks,
+health checks, HTTPS configuration, approval-gated deployment plans, backup and
+restore-test contracts, and secret-safe queue/observability adapters. Use
+`docker compose -f docker-compose.production.yml config` before starting and
+provide all credentials through an external secret mechanism.
+
+Track B templates live under `deploy/k8s` and `deploy/terraform`. They are
+validated configuration contracts only; they do not apply to a cloud account.
+Production requires a trusted certificate issuer, external object storage,
+managed secrets, verified backups, and a separate authorized operator approval.
+See [docs/production-operations.md](docs/production-operations.md) and the
+[operations runbooks](docs/runbooks/normal-deployment.md).
+
 ## License
 
 The `LICENSE` file is intentionally a placeholder. Select and approve a license

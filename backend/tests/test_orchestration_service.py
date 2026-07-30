@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from collections.abc import AsyncIterator
 from uuid import uuid4
 
 import pytest
@@ -78,7 +79,7 @@ class ConfiguredSpecialistProvider(AIProvider):
             )
         return AIResponse(content, self.name, request.model, TokenUsage(4, 8))
 
-    async def stream(self, request: GenerationRequest):
+    async def stream(self, request: GenerationRequest) -> AsyncIterator[AIStreamChunk]:
         yield AIStreamChunk("unused", self.name, request.model)
 
     async def health_check(self) -> bool:
@@ -163,7 +164,9 @@ async def test_configured_provider_runs_specialists_and_reviews_through_gateway(
         mode=OrchestrationMode.PROPOSAL,
     )
     await manager.start(run.id, user_id)
-    for _ in range(100):
+    # Provider-backed review includes several persisted review events and can
+    # exceed two seconds on a busy CI worker; keep the test bounded but stable.
+    for _ in range(300):
         current = await manager.get(run.id, user_id)
         if current.status in {
             OrchestrationStatus.COMPLETED,

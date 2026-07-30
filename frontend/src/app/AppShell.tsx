@@ -7,6 +7,7 @@ const links = [
   { to: "/", label: "Projects", icon: "▦", end: true },
   { to: "/projects/new", label: "New project", icon: "+", end: false },
   { to: "/execution", label: "Execution", icon: "▶", end: true },
+  { to: "/operations", label: "Operations", icon: "⌁", end: true },
   { to: "/memory", label: "Memory", icon: "✦", end: false },
   { to: "/agents", label: "Agents", icon: "◎", end: false },
   { to: "/plugins", label: "Plugins", icon: "⬡", end: true },

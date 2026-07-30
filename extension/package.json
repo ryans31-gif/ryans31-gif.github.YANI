@@ -105,6 +105,14 @@
       ,{ "command": "yani.rollbackPlugin", "title": "Rollback Plugin", "category": "Yani AI" }
       ,{ "command": "yani.uninstallPlugin", "title": "Uninstall Plugin", "category": "Yani AI" }
       ,{ "command": "yani.createPluginProject", "title": "Create Plugin Project", "category": "Yani AI" }
+      ,{ "command": "yani.openOperationsCenter", "title": "Open Operations Center", "category": "Yani AI" }
+      ,{ "command": "yani.createStagingDeploymentPlan", "title": "Create Staging Deployment Plan", "category": "Yani AI" }
+      ,{ "command": "yani.reviewDeploymentPlan", "title": "Review Deployment Plan", "category": "Yani AI" }
+      ,{ "command": "yani.deployStaging", "title": "Deploy Staging", "category": "Yani AI" }
+      ,{ "command": "yani.viewDeploymentLogs", "title": "View Deployment Logs", "category": "Yani AI" }
+      ,{ "command": "yani.runProductionReadinessCheck", "title": "Run Production Readiness Check", "category": "Yani AI" }
+      ,{ "command": "yani.viewServiceHealth", "title": "View Service Health", "category": "Yani AI" }
+      ,{ "command": "yani.rollbackDeployment", "title": "Rollback Deployment", "category": "Yani AI" }
     ],
     "viewsContainers": {
       "activitybar": [
@@ -132,6 +140,7 @@
         ,{ "id": "yani.agentActivity", "name": "Agent Activity" }
         ,{ "id": "yani.unifiedProposal", "name": "Unified Proposal" }
         ,{ "id": "yani.plugins", "name": "Plugins" }
+        ,{ "id": "yani.operations", "name": "Operations" }
       ]
     },
     "menus": {

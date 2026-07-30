@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: yani-backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: yani-backend}
+  template:
+    metadata: {labels: {app: yani-backend}}
+    spec:
+      securityContext: {runAsNonRoot: true}
+      containers:
+        - name: backend
+          image: ghcr.io/example/yani-backend:replace-with-digest
+          ports: [{containerPort: 8000}]
+          envFrom:
+            - configMapRef: {name: yani-config}
+            - secretRef: {name: yani-secrets}
+          readinessProbe:
+            httpGet: {path: /api/v1/health, port: 8000}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /api/v1/health, port: 8000}
+            periodSeconds: 30
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: 1000m, memory: 1Gi}
