@@ -54,7 +54,9 @@ services:
       YANI_MIGRATION_APPROVED: ${YANI_MIGRATION_APPROVED:-false}
       PUBLIC_URL: https://localhost
       AI_PROVIDER: ${AI_PROVIDER:-mock}
-      YANI_ALLOW_MOCK_PROVIDER_IN_PRODUCTION: ${YANI_ALLOW_MOCK_PROVIDER_IN_PRODUCTION:-true}
+      # A mock model is permitted only when the operator explicitly opts in
+      # for a local verification stack; production defaults to rejecting it.
+      YANI_ALLOW_MOCK_PROVIDER_IN_PRODUCTION: ${YANI_ALLOW_MOCK_PROVIDER_IN_PRODUCTION:-false}
       QUEUE_REDIS_URL: redis://redis:6379/0
       YANI_QUEUE_ENVIRONMENT: production
       PLUGIN_REDIS_URL: redis://redis:6379/1

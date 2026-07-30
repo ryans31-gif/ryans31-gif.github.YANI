@@ -20,6 +20,8 @@ The Compose migration service is a one-shot release step, not an application rep
 Set `YANI_MIGRATION_APPROVED=true` only from the approved deployment job; without it,
 the production migration runner exits before touching the database. Alembic also takes
 a PostgreSQL advisory lock so concurrent release jobs cannot apply migrations twice.
+Production rejects `AI_PROVIDER=mock` by default. For a local, non-paid verification
+stack, explicitly set `YANI_ALLOW_MOCK_PROVIDER_IN_PRODUCTION=true`.
 
 Long-running work uses bounded queue envelopes with idempotency keys, retry limits,
 timeouts, and trace IDs. A local queue is used in tests; Redis Streams is the production
