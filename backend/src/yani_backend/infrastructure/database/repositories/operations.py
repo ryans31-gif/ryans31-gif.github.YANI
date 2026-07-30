@@ -10,11 +10,15 @@ from uuid import UUID
 from sqlalchemy import select
 
 from yani_backend.application.operations.schemas import (
+    ApprovalStatus,
     BackupRecordResponse,
+    BackupStatus,
     DeploymentPlan,
     DeploymentRun,
+    DeploymentStatus,
     EnvironmentResponse,
     Release,
+    RiskLevel,
 )
 from yani_backend.infrastructure.database import Database
 from yani_backend.infrastructure.database.models import (
@@ -174,11 +178,11 @@ class SQLAlchemyOperationsRepository:
             migrations=model.migrations,
             infrastructure_changes=model.infrastructure_changes,
             expected_downtime_seconds=model.expected_downtime_seconds,
-            risk_level=model.risk_level,
+            risk_level=RiskLevel(model.risk_level),
             strategy=model.strategy,
             rollback_plan=model.rollback_plan,
             backup_required=model.backup_required,
-            approval_status=model.approval_status,
+            approval_status=ApprovalStatus(model.approval_status),
             scheduled_for=model.scheduled_for,
             created_by_user_id=model.created_by_user_id,
             created_at=model.created_at,
@@ -233,7 +237,7 @@ class SQLAlchemyOperationsRepository:
         return DeploymentRun(
             id=model.id,
             deployment_plan_id=model.deployment_plan_id,
-            status=model.status,
+            status=DeploymentStatus(model.status),
             started_at=model.started_at,
             completed_at=model.completed_at,
             failure_reason=model.failure_reason,
@@ -261,6 +265,10 @@ class SQLAlchemyOperationsRepository:
             model.verified_at = record.verified_at
             model.expires_at = record.expires_at
             model.failure_reason = record.failure_reason
+            model.kms_key_reference = record.kms_key_reference
+            model.source_release_id = record.source_release_id
+            model.migration_revision = record.migration_revision
+            model.retention_days = record.retention_days
             await session.commit()
         return record
 
@@ -275,12 +283,16 @@ class SQLAlchemyOperationsRepository:
                 storage_reference=model.storage_reference,
                 checksum=model.checksum,
                 encrypted=model.encrypted,
-                status=model.status,
+                status=BackupStatus(model.status),
                 started_at=model.started_at,
                 completed_at=model.completed_at,
                 verified_at=model.verified_at,
                 expires_at=model.expires_at,
                 failure_reason=model.failure_reason,
+                kms_key_reference=model.kms_key_reference,
+                source_release_id=model.source_release_id,
+                migration_revision=model.migration_revision,
+                retention_days=model.retention_days,
             )
             for model in models
         )

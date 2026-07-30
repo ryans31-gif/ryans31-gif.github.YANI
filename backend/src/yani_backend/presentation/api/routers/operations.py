@@ -73,6 +73,10 @@ class BackupRequest(BaseModel):
     environment_id: UUID
     backup_type: str = Field(default="database", min_length=1, max_length=50)
     checksum: str = Field(min_length=8, max_length=128)
+    kms_key_reference: str | None = Field(default=None, max_length=500)
+    source_release_id: UUID | None = None
+    migration_revision: str | None = Field(default=None, max_length=80)
+    retention_days: int = Field(default=30, ge=1, le=3650)
 
 
 class VerifyBackupRequest(BaseModel):
@@ -349,6 +353,10 @@ async def create_backup(
         payload.environment_id,
         backup_type=payload.backup_type,
         checksum=payload.checksum,
+        kms_key_reference=payload.kms_key_reference,
+        source_release_id=payload.source_release_id,
+        migration_revision=payload.migration_revision,
+        retention_days=payload.retention_days,
     )
     return await repository.save_backup(record)
 

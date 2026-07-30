@@ -24,6 +24,7 @@ from yani_backend.application.services import (
     ReadinessService,
 )
 from yani_backend.application.services.memory_service import MemoryService
+from yani_backend.application.storage.base import ObjectStorage
 from yani_backend.infrastructure.database.repositories.operations import (
     SQLAlchemyOperationsRepository,
 )
@@ -64,6 +65,7 @@ def create_http_app(
     plugin_catalog_service: PluginCatalogService,
     operations_manager: OperationsManager,
     operations_repository: SQLAlchemyOperationsRepository,
+    object_storage: ObjectStorage | None = None,
     lifespan: Lifespan[FastAPI],
 ) -> FastAPI:
     """Create the HTTP adapter from already-wired application dependencies."""
@@ -96,6 +98,7 @@ def create_http_app(
     app.state.plugin_catalog_service = plugin_catalog_service
     app.state.operations_manager = operations_manager
     app.state.operations_repository = operations_repository
+    app.state.object_storage = object_storage
 
     register_exception_handlers(app)
 

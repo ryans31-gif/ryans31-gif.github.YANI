@@ -32,6 +32,11 @@ COPY --from=builder /wheels /wheels
 RUN python -m pip install /wheels/* && rm -rf /wheels
 COPY alembic.ini ./
 COPY migrations ./migrations
+RUN apt-get update \
+    && apt-get install --no-install-recommends --yes postgresql-client \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /app/.yani/storage /app/.yani/plugins \
+    && chown -R yani:yani /app/.yani
 USER yani
 
 EXPOSE 8000

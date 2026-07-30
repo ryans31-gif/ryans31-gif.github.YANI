@@ -12,6 +12,7 @@ authors = [{ name = "Yani AI" }]
 dependencies = [
   "alembic>=1.14,<2",
   "asyncpg>=0.30,<1",
+  "boto3>=1.35,<2",
   "cryptography>=43,<50",
   "fastapi>=0.115,<1",
   "httpx>=0.28,<1",

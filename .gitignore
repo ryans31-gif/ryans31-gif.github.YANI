@@ -53,3 +53,13 @@ tmp/
 # Docker and local data
 .docker/
 postgres-data/
+
+# Terraform/OpenTofu state, plans, providers, and populated variable files
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfplan.json
+*.tfvars
+!*.tfvars.example
+crash.log

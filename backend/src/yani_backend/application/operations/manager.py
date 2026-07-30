@@ -180,7 +180,15 @@ class OperationsManager:
         return run
 
     def create_backup(
-        self, environment_id: UUID, *, backup_type: str, checksum: str
+        self,
+        environment_id: UUID,
+        *,
+        backup_type: str,
+        checksum: str,
+        kms_key_reference: str | None = None,
+        source_release_id: UUID | None = None,
+        migration_revision: str | None = None,
+        retention_days: int = 30,
     ) -> BackupRecordResponse:
         self.environment(environment_id)
         now = datetime.now(UTC)
@@ -193,7 +201,11 @@ class OperationsManager:
             status=BackupStatus.CREATED,
             started_at=now,
             completed_at=now,
-            expires_at=now + timedelta(days=30),
+            expires_at=now + timedelta(days=retention_days),
+            kms_key_reference=kms_key_reference,
+            source_release_id=source_release_id,
+            migration_revision=migration_revision,
+            retention_days=retention_days,
         )
         self._backups[record.id] = record
         return record

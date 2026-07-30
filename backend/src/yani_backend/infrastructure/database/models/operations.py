@@ -121,6 +121,10 @@ class BackupRecord(UUIDPrimaryKeyMixin, Base):
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     failure_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    kms_key_reference: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    source_release_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    migration_revision: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    retention_days: Mapped[int] = mapped_column(Integer, nullable=False, default=30)
 
 
 class Incident(UUIDPrimaryKeyMixin, TimestampMixin, Base):

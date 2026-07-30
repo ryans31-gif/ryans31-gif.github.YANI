@@ -36,3 +36,18 @@ def test_production_requires_explicit_mock_opt_in() -> None:
             jwt_secret_key=SecretStr("a-unique-production-secret-with-ample-entropy"),
             ai_provider="mock",
         )
+
+
+def test_production_s3_requires_customer_managed_kms_key() -> None:
+    with pytest.raises(ValidationError, match="OBJECT_STORAGE_KMS_KEY_ID"):
+        Settings(
+            app_env="production",
+            jwt_secret_key=SecretStr("a-unique-production-secret-with-ample-entropy"),
+            ai_provider="openai_compatible",
+            ai_api_key=SecretStr("provider-key"),
+            ai_base_url="https://provider.example",
+            ai_model="engineering-model",
+            public_url="https://example.test",
+            object_storage_provider="s3",
+            object_storage_endpoint="https://s3.example",
+        )

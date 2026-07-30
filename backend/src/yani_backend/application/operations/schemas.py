@@ -128,6 +128,10 @@ class BackupRecordResponse(BaseModel):
     verified_at: datetime | None = None
     expires_at: datetime | None = None
     failure_reason: str | None = None
+    kms_key_reference: str | None = None
+    source_release_id: UUID | None = None
+    migration_revision: str | None = None
+    retention_days: int = Field(default=30, ge=1, le=3650)
 
 
 class IncidentResponse(BaseModel):

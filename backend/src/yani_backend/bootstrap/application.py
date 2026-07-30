@@ -50,6 +50,12 @@ from yani_backend.application.services import (
     ReadinessService,
 )
 from yani_backend.application.services.memory_service import MemoryService
+from yani_backend.application.storage import (
+    AwsS3Storage,
+    LocalObjectStorage,
+    MockObjectStorage,
+    ObjectStorage,
+)
 from yani_backend.infrastructure.ai import MockProvider, OpenAICompatibleProvider
 from yani_backend.infrastructure.config import Settings, get_settings
 from yani_backend.infrastructure.database import Database
@@ -255,6 +261,21 @@ def create_app(
     plugin_catalog_service = PluginCatalogService(catalog_signer)
     operations_manager = OperationsManager(strategy=resolved_settings.deployment_strategy)
     operations_repository = SQLAlchemyOperationsRepository(cast(Database, resolved_database))
+    object_storage: ObjectStorage
+    if resolved_settings.object_storage_provider == "s3":
+        object_storage = AwsS3Storage(
+            bucket=resolved_settings.object_storage_bucket,
+            region=resolved_settings.object_storage_region,
+            kms_key_id=resolved_settings.object_storage_kms_key_id or "",
+            environment=resolved_settings.app_env,
+            prefix=resolved_settings.object_storage_prefix,
+            max_upload_bytes=resolved_settings.object_storage_max_upload_bytes,
+            endpoint_url=resolved_settings.object_storage_endpoint,
+        )
+    elif resolved_settings.object_storage_provider == "mock":
+        object_storage = MockObjectStorage(Path(resolved_settings.object_storage_root))
+    else:
+        object_storage = LocalObjectStorage(Path(resolved_settings.object_storage_root))
     conversation_orchestrator = ConversationOrchestrator(
         conversations=conversation_service,
         messages=message_service,
@@ -315,5 +336,6 @@ def create_app(
         plugin_catalog_service=plugin_catalog_service,
         operations_manager=operations_manager,
         operations_repository=operations_repository,
+        object_storage=object_storage,
         lifespan=lifespan,
     )

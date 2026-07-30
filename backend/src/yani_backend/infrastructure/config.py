@@ -203,6 +203,12 @@ class Settings(BaseSettings):
     object_storage_endpoint: str | None = None
     object_storage_bucket: str = "yani"
     object_storage_secure: bool = True
+    object_storage_region: str = "us-east-1"
+    object_storage_kms_key_id: str | None = None
+    object_storage_max_upload_bytes: int = Field(
+        default=50 * 1024 * 1024, ge=1, le=1024 * 1024 * 1024
+    )
+    object_storage_prefix: str = "yani"
     secret_provider: Literal["environment", "mounted", "cloud", "mock"] = "environment"
     mounted_secret_root: str = "/run/secrets"
     maintenance_mode: bool = False
@@ -243,6 +249,8 @@ class Settings(BaseSettings):
                 raise ValueError("object storage endpoint must use HTTPS in production")
             if self.object_storage_provider == "local":
                 raise ValueError("production requires external object storage")
+            if self.object_storage_provider == "s3" and not self.object_storage_kms_key_id:
+                raise ValueError("production S3 storage requires OBJECT_STORAGE_KMS_KEY_ID")
         return self
 
 

@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from yani_backend.application.errors import ResourceNotFoundError
 from yani_backend.application.plugins.manager import PluginManager
 from yani_backend.application.plugins.schemas import (
+    HealthStatus,
     InstalledPluginResponse,
     PermissionDecision,
     PluginHealthResponse,
@@ -143,7 +144,7 @@ async def plugin_health(
         raise ResourceNotFoundError("Plugin health", plugin_id)
     return PluginHealthResponse(
         plugin_id=plugin_id,
-        status=health.status,
+        status=HealthStatus(health.status),
         latency_ms=health.latency_ms,
         failure_count=installed.failure_count,
         crash_count=installed.crash_count,
