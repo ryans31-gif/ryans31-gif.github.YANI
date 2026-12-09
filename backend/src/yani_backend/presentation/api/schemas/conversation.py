@@ -4,12 +4,14 @@ from datetime import datetime
 from typing import Self
 from uuid import UUID
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from yani_backend.domain.value_objects import MessageRole, MessageStatus
 
 
 class ConversationCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     project_id: UUID
     title: str = Field(min_length=1, max_length=240)
 
@@ -25,10 +27,14 @@ class ConversationResponse(BaseModel):
 
 
 class ConversationUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     title: str = Field(min_length=1, max_length=240)
 
 
 class MessageCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     content: str = Field(min_length=1, max_length=100_000)
 
 
@@ -48,6 +54,8 @@ class MessageResponse(BaseModel):
 
 
 class ChatRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     content: str = Field(min_length=1, max_length=100_000)
     conversation_id: UUID | None = None
     project_id: UUID | None = None

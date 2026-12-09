@@ -1,7 +1,7 @@
 """Add deployment and operations records."""
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 
 revision = "20260828_0012"
 down_revision = "20260728_0011"
@@ -27,7 +27,9 @@ def upgrade() -> None:
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index("ix_deployment_environments_type", "deployment_environments", ["environment_type"])
+    op.create_index(
+        "ix_deployment_environments_type", "deployment_environments", ["environment_type"]
+    )
     op.create_table(
         "releases",
         _id(),
@@ -64,7 +66,9 @@ def upgrade() -> None:
         sa.Column("created_by_user_id", sa.Uuid(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
-        sa.ForeignKeyConstraint(["environment_id"], ["deployment_environments.id"], ondelete="RESTRICT"),
+        sa.ForeignKeyConstraint(
+            ["environment_id"], ["deployment_environments.id"], ondelete="RESTRICT"
+        ),
         sa.ForeignKeyConstraint(["release_id"], ["releases.id"], ondelete="RESTRICT"),
         sa.ForeignKeyConstraint(["created_by_user_id"], ["users.id"], ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("id"),
@@ -89,7 +93,9 @@ def upgrade() -> None:
         sa.Column("events", sa.JSON(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
-        sa.ForeignKeyConstraint(["deployment_plan_id"], ["deployment_plans.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(
+            ["deployment_plan_id"], ["deployment_plans.id"], ondelete="CASCADE"
+        ),
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_table(
@@ -100,7 +106,9 @@ def upgrade() -> None:
         sa.Column("decision", sa.String(30), nullable=False),
         sa.Column("comments", sa.Text(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
-        sa.ForeignKeyConstraint(["deployment_plan_id"], ["deployment_plans.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(
+            ["deployment_plan_id"], ["deployment_plans.id"], ondelete="CASCADE"
+        ),
         sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
     )
@@ -118,7 +126,9 @@ def upgrade() -> None:
         sa.Column("verified_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("failure_reason", sa.Text(), nullable=True),
-        sa.ForeignKeyConstraint(["environment_id"], ["deployment_environments.id"], ondelete="RESTRICT"),
+        sa.ForeignKeyConstraint(
+            ["environment_id"], ["deployment_environments.id"], ondelete="RESTRICT"
+        ),
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_table(
@@ -135,7 +145,9 @@ def upgrade() -> None:
         sa.Column("corrective_actions", sa.JSON(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
-        sa.ForeignKeyConstraint(["environment_id"], ["deployment_environments.id"], ondelete="RESTRICT"),
+        sa.ForeignKeyConstraint(
+            ["environment_id"], ["deployment_environments.id"], ondelete="RESTRICT"
+        ),
         sa.PrimaryKeyConstraint("id"),
     )
 

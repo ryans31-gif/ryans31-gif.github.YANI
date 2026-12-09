@@ -1,0 +1,28 @@
+{
+  "product": "Yani AI Local Edition",
+  "version": "1.0.0",
+  "release_channel": "local",
+  "source_commit": "a3cb30d",
+  "source_branch": "release/yani-local-1.0.0",
+  "generated_at": "2026-08-06T20:59:27.3459800Z",
+  "platform": "windows-amd64",
+  "images": {},
+  "artifact_sha256": {
+    "release/version.json": "b082e3515b9a6a4c32fc7586370aab773678dad8d0e0113e00ba3f3414e7f859"
+  },
+  "migrations": "20260829_0014_backup_metadata",
+  "api_version": "v1",
+  "minimum_requirements": [
+    "Docker Desktop with WSL2",
+    "8 GB RAM",
+    "20 GB free disk"
+  ],
+  "signing": {
+    "mode": "local-test-only",
+    "production_signature": false
+  },
+  "verification": {
+    "docker_stack": "core-smoke-passed; full-release-gates-pending",
+    "cloud": "excluded"
+  }
+}

@@ -11,7 +11,7 @@ RUN python -m pip wheel --constraint constraints.txt --wheel-dir /wheels .
 
 FROM python:3.12-slim AS runtime
 
-ARG VERSION=0.1.0
+ARG VERSION=1.0.0
 ARG SOURCE_COMMIT=unknown
 ARG BUILD_TIME=unknown
 

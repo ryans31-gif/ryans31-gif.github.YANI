@@ -2,7 +2,7 @@
   "name": "yani-ai",
   "displayName": "Yani AI",
   "description": "A permission-aware engineering assistant for Visual Studio Code.",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "publisher": "yani-ai",
   "license": "UNLICENSED",
   "private": true,

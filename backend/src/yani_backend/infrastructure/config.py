@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     jwt_issuer: str = "yani-ai"
     jwt_audience: str = "yani-ai-clients"
     jwt_access_token_minutes: int = Field(default=30, ge=1, le=1440)
-    ai_provider: Literal["auto", "mock", "openai_compatible"] = Field(
+    ai_provider: Literal["auto", "mock", "openai_compatible", "ollama"] = Field(
         default="auto",
         validation_alias=AliasChoices("AI_PROVIDER", "YANI_AI_PROVIDER"),
     )

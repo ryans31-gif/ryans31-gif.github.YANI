@@ -56,7 +56,7 @@ from yani_backend.application.storage import (
     MockObjectStorage,
     ObjectStorage,
 )
-from yani_backend.infrastructure.ai import MockProvider, OpenAICompatibleProvider
+from yani_backend.infrastructure.ai import MockProvider, OllamaProvider, OpenAICompatibleProvider
 from yani_backend.infrastructure.config import Settings, get_settings
 from yani_backend.infrastructure.database import Database
 from yani_backend.infrastructure.database.repositories import (
@@ -103,12 +103,22 @@ def create_app(
     provider_name = resolved_settings.ai_provider
     if provider_name == "auto":
         provider_name = "openai_compatible" if api_key else "mock"
-    if provider_name == "openai_compatible":
+    provider: AIProvider
+    if provider_name == "ollama":
+        if not resolved_settings.ai_model:
+            raise MissingProviderConfigurationError("AI_MODEL is required for ollama")
+        provider = OllamaProvider(
+            base_url=resolved_settings.ai_base_url or "http://ollama:11434/v1",
+            model=resolved_settings.ai_model,
+            timeout_seconds=resolved_settings.ai_timeout_seconds,
+        )
+        model = resolved_settings.ai_model
+    elif provider_name == "openai_compatible":
         if not api_key or not resolved_settings.ai_base_url or not resolved_settings.ai_model:
             raise MissingProviderConfigurationError(
                 "AI_BASE_URL, AI_API_KEY, and AI_MODEL are required for openai_compatible"
             )
-        provider: AIProvider = OpenAICompatibleProvider(
+        provider = OpenAICompatibleProvider(
             base_url=resolved_settings.ai_base_url,
             api_key=api_key,
             timeout_seconds=resolved_settings.ai_timeout_seconds,

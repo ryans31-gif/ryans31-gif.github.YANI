@@ -1,0 +1,22 @@
+{
+  "product": "Yani AI Local Edition",
+  "version": "1.0.0",
+  "release_channel": "local",
+  "manifest_schema_version": "1",
+  "status": "candidate",
+  "supported_platform": "Windows 10/11 x64 with Docker Desktop and WSL2",
+  "cloud_scope": "excluded",
+  "image_references": {},
+  "artifact_checksums": {},
+  "database_migration_head": "20260829_0014_backup_metadata",
+  "api_version": "v1",
+  "signing": {
+    "mode": "local-test-only",
+    "production_signature_present": false
+  },
+  "known_limitations": [
+    "Docker-backed services must be verified on the target host.",
+    "Production cloud deployment is outside the Local Edition scope.",
+    "Milestone 9.1 production signing and catalog operations remain a prerequisite for a signed production plugin release."
+  ]
+}

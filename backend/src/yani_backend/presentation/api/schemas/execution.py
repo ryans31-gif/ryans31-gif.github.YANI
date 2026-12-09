@@ -3,7 +3,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from yani_backend.application.execution.schemas import (
     ApprovalStatus,
@@ -16,6 +16,8 @@ from yani_backend.application.execution.schemas import (
 
 
 class NetworkRequirementRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     required: bool = False
     reason: str | None = Field(default=None, max_length=500)
     allowed_hosts: list[str] = Field(default_factory=list, max_length=20)
@@ -23,6 +25,8 @@ class NetworkRequirementRequest(BaseModel):
 
 
 class ResourceLimitsRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     cpu_count: float = Field(default=1.0, gt=0, le=8)
     memory_mb: int = Field(default=512, ge=64, le=8192)
     process_count: int = Field(default=128, ge=16, le=1024)
@@ -30,6 +34,8 @@ class ResourceLimitsRequest(BaseModel):
 
 
 class ExecutionCommandRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     executable: str = Field(min_length=1, max_length=100)
     arguments: list[str] = Field(default_factory=list, max_length=100)
     working_directory: str = Field(default=".", min_length=1, max_length=1000)
@@ -45,6 +51,8 @@ class ExecutionCommandRequest(BaseModel):
 
 
 class ExecutionPlanCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     project_id: UUID
     conversation_id: UUID | None = None
     title: str = Field(min_length=1, max_length=240)
@@ -55,6 +63,8 @@ class ExecutionPlanCreate(BaseModel):
 
 
 class ExecutionPlanModify(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     title: str = Field(min_length=1, max_length=240)
     purpose: str = Field(min_length=1, max_length=2000)
     commands: list[ExecutionCommandRequest] = Field(min_length=1, max_length=25)
@@ -116,6 +126,8 @@ class ExecutionPlanResponse(BaseModel):
 
 
 class ExecutionJobCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     plan_id: UUID
     runner_type: RunnerType | None = None
 
@@ -152,6 +164,8 @@ class CancellationResponse(BaseModel):
 
 
 class PermissionGrantCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     project_id: UUID | None = None
     capability: str = Field(default="execute", min_length=1, max_length=100)
     scope: PermissionScope

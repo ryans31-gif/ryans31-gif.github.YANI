@@ -12,6 +12,17 @@ spec:
         - name: scheduler
           image: ghcr.io/example/yani-backend:replace-with-digest
           command: [python, -m, yani_backend.scheduler]
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            seccompProfile: {type: RuntimeDefault}
           envFrom:
             - configMapRef: {name: yani-config}
             - secretRef: {name: yani-secrets}
+          volumeMounts:
+            - {name: yani-data, mountPath: /app/.yani}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: yani-data, emptyDir: {}}
+        - {name: tmp, emptyDir: {}}

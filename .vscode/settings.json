@@ -12,5 +12,6 @@
     "backend/tests"
   ],
   "python.testing.pytestEnabled": true,
-  "rainbow_csv.enable_debug_logging": true
+  "rainbow_csv.enable_debug_logging": true,
+  "python-envs.defaultEnvManager": "ms-python.python:system"
 }

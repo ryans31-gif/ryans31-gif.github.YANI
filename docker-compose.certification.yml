@@ -1,0 +1,63 @@
+name: yani-ai-certification
+
+# Optional local certification dependencies. They are never started by the normal
+# development or production stack and contain no real credentials.
+services:
+  ollama:
+    image: ollama/ollama:0.11.4
+    profiles: [certification]
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - certification-ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  n8n:
+    image: n8nio/n8n:1.109.2
+    profiles: [certification]
+    expose:
+      - "5678"
+    environment:
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_SECURE_COOKIE: "false"
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      N8N_BASIC_AUTH_ACTIVE: "true"
+      N8N_BASIC_AUTH_USER: "certification"
+      N8N_BASIC_AUTH_PASSWORD: "local-certification-only"
+    volumes:
+      - certification-n8n:/home/node/.n8n
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:5678/healthz >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  localstack:
+    image: localstack/localstack:4.7.0
+    profiles: [certification]
+    ports:
+      - "127.0.0.1:4566:4566"
+    environment:
+      SERVICES: s3,sqs,kms
+      DEBUG: "0"
+      PERSISTENCE: "0"
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+    volumes:
+      - certification-localstack:/var/lib/localstack
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://127.0.0.1:4566/_localstack/health >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  certification-ollama:
+  certification-n8n:
+  certification-localstack:

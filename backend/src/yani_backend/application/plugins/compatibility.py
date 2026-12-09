@@ -7,7 +7,7 @@ from yani_backend.application.plugins.schemas import CompatibilityResult, Plugin
 
 @dataclass(frozen=True, slots=True)
 class PluginEnvironment:
-    yani_version: str = "0.1.0"
+    yani_version: str = "1.0.0"
     backend_api_version: str = "1"
     react_api_version: str = "1"
     vscode_api_version: str = "1"

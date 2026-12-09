@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet } from "react-router";
 
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useSettings } from "@/features/settings/SettingsProvider";

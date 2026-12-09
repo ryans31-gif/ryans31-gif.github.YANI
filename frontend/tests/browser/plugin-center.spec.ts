@@ -10,6 +10,9 @@ test.describe("Plugin Center hardening smoke", () => {
     page.on("response", (response) => {
       if (response.status() >= 500) errors.push(`http ${response.status()}: ${response.url()}`);
     });
+    page.on("requestfailed", (request) => {
+      errors.push(`requestfailed ${request.failure()?.errorText ?? "unknown"}: ${request.url()}`);
+    });
     await page.goto("/login");
     (page as unknown as { __yaniErrors?: string[] }).__yaniErrors = errors;
   });

@@ -174,6 +174,13 @@ class OpenAICompatibleProvider(AIProvider):
             raise ProviderRequestError from exc
         self._raise_for_status(response)
         try:
-            return tuple(str(model["id"]) for model in response.json()["data"])
+            body = response.json()
+            models = body["data"]
+            # Ollama returns a null data field when no local model has been
+            # pulled yet. Treat that as an empty catalog rather than making
+            # health/model discovery fail for an otherwise healthy provider.
+            if models is None:
+                return ()
+            return tuple(str(model["id"]) for model in models)
         except (KeyError, TypeError, ValueError) as exc:
             raise InvalidModelResponseError from exc

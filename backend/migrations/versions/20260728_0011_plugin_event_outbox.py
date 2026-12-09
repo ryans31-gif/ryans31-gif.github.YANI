@@ -1,7 +1,7 @@
 """Add transactional plugin event outbox."""
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 
 revision = "20260728_0011"
 down_revision = "20260728_0010"

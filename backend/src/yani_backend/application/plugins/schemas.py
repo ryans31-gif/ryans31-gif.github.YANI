@@ -130,7 +130,7 @@ class PluginManifest(BaseModel):
     license: str = Field(min_length=1, max_length=80)
     entrypoint: str = Field(min_length=1, max_length=400)
     runtime: PluginRuntime
-    minimum_yani_version: str = Field(default="0.1.0", pattern=SEMVER_PATTERN)
+    minimum_yani_version: str = Field(default="1.0.0", pattern=SEMVER_PATTERN)
     maximum_yani_version: str | None = Field(default=None, pattern=SEMVER_PATTERN)
     categories: list[PluginCategory] = Field(default_factory=list)
     capabilities: list[str] = Field(default_factory=list)

@@ -13,6 +13,11 @@ spec:
       containers:
         - name: backend
           image: ghcr.io/example/yani-backend:replace-with-digest
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            seccompProfile: {type: RuntimeDefault}
           ports: [{containerPort: 8000}]
           envFrom:
             - configMapRef: {name: yani-config}
@@ -26,3 +31,9 @@ spec:
           resources:
             requests: {cpu: 100m, memory: 256Mi}
             limits: {cpu: 1000m, memory: 1Gi}
+          volumeMounts:
+            - {name: yani-data, mountPath: /app/.yani}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: yani-data, emptyDir: {}}
+        - {name: tmp, emptyDir: {}}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams } from "react-router";
 
 import { approveOrchestration, cancelOrchestration, createOrchestration, getEvents, getResult, listAgents, listOrchestrations, listTasks, pauseOrchestration, requestChanges, resumeOrchestration } from "@/features/agents/api";
 import { streamServerEvents } from "@/shared/api/http-client";

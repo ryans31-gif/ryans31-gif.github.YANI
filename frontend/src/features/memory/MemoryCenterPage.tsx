@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router";
 
 import { archiveMemory, confirmMemory, deleteMemory, listMemory, pinMemory, searchMemory } from "@/features/memory/api";
 import type { MemoryItem, MemorySearchResponse } from "@/shared/types/api";

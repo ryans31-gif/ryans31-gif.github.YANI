@@ -12,12 +12,23 @@ spec:
         - name: worker
           image: ghcr.io/example/yani-backend:replace-with-digest
           command: [python, -m, yani_backend.worker]
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            seccompProfile: {type: RuntimeDefault}
           envFrom:
             - configMapRef: {name: yani-config}
             - secretRef: {name: yani-secrets}
           resources:
             requests: {cpu: 100m, memory: 256Mi}
             limits: {cpu: 1000m, memory: 1Gi}
+          volumeMounts:
+            - {name: yani-data, mountPath: /app/.yani}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: yani-data, emptyDir: {}}
+        - {name: tmp, emptyDir: {}}
 ---
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler

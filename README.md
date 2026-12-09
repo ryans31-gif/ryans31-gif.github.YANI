@@ -183,7 +183,25 @@ managed secrets, verified backups, and a separate authorized operator approval.
 See [docs/production-operations.md](docs/production-operations.md) and the
 [operations runbooks](docs/runbooks/normal-deployment.md).
 
+## Milestone 11 local certification
+
+The quality certification branch adds a threat model, authorization matrix,
+prompt-injection and strict-schema regression suite, optional Ollama/n8n/LocalStack
+Compose profile, and a reproducible health benchmark. See
+[docs/quality/milestone-11-certification-report.md](docs/quality/milestone-11-certification-report.md)
+for the evidence and explicitly skipped environment checks. The report is not a
+release approval while live persistence, Docker runtime, browser, and dependency
+blockers remain open.
+
 ## License
 
 The `LICENSE` file is intentionally a placeholder. Select and approve a license
 before distributing the project.
+
+## Local Edition 1.0.0
+
+Release packaging and safe Windows diagnostics are documented in
+`docs/releases/1.0.0-release-notes.md` and `docs/releases/getting-started.md`.
+The release candidate report is
+`docs/quality/milestone-12-release-report.md`; it remains `Retest required`
+until Docker-backed integration and manual acceptance gates pass.

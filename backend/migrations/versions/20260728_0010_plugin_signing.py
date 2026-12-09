@@ -1,7 +1,7 @@
 """Add publisher trust and package signature records."""
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 
 revision = "20260728_0010"
 down_revision = "20260728_0009"
@@ -26,7 +26,9 @@ def upgrade() -> None:
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index("ix_plugin_publishers_publisher_id", "plugin_publishers", ["publisher_id"], unique=True)
+    op.create_index(
+        "ix_plugin_publishers_publisher_id", "plugin_publishers", ["publisher_id"], unique=True
+    )
     op.create_table(
         "plugin_publisher_identities",
         _id(),
@@ -40,7 +42,11 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["publisher_id"], ["plugin_publishers.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index("ix_plugin_publisher_identities_subject", "plugin_publisher_identities", ["issuer", "subject"])
+    op.create_index(
+        "ix_plugin_publisher_identities_subject",
+        "plugin_publisher_identities",
+        ["issuer", "subject"],
+    )
     op.create_table(
         "plugin_trusted_issuers",
         _id(),
@@ -65,7 +71,12 @@ def upgrade() -> None:
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index("ix_plugin_signing_policies_environment", "plugin_signing_policies", ["environment"], unique=True)
+    op.create_index(
+        "ix_plugin_signing_policies_environment",
+        "plugin_signing_policies",
+        ["environment"],
+        unique=True,
+    )
     op.create_table(
         "plugin_package_signatures",
         _id(),
@@ -80,7 +91,9 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["plugin_package_id"], ["plugin_packages.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index("ix_plugin_package_signatures_package", "plugin_package_signatures", ["plugin_package_id"])
+    op.create_index(
+        "ix_plugin_package_signatures_package", "plugin_package_signatures", ["plugin_package_id"]
+    )
     op.create_table(
         "plugin_signature_verifications",
         _id(),
@@ -92,28 +105,38 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["plugin_package_id"], ["plugin_packages.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index("ix_plugin_signature_verifications_package", "plugin_signature_verifications", ["plugin_package_id"])
+    op.create_index(
+        "ix_plugin_signature_verifications_package",
+        "plugin_signature_verifications",
+        ["plugin_package_id"],
+    )
     op.create_table(
         "plugin_revoked_publisher_identities",
         _id(),
         sa.Column("publisher_identity_id", sa.Uuid(), nullable=False),
         sa.Column("reason", sa.Text(), nullable=False),
         sa.Column("revoked_at", sa.DateTime(timezone=True), nullable=False),
-        sa.ForeignKeyConstraint(["publisher_identity_id"], ["plugin_publisher_identities.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(
+            ["publisher_identity_id"], ["plugin_publisher_identities.id"], ondelete="CASCADE"
+        ),
         sa.PrimaryKeyConstraint("id"),
     )
 
 
 def downgrade() -> None:
     op.drop_table("plugin_revoked_publisher_identities")
-    op.drop_index("ix_plugin_signature_verifications_package", table_name="plugin_signature_verifications")
+    op.drop_index(
+        "ix_plugin_signature_verifications_package", table_name="plugin_signature_verifications"
+    )
     op.drop_table("plugin_signature_verifications")
     op.drop_index("ix_plugin_package_signatures_package", table_name="plugin_package_signatures")
     op.drop_table("plugin_package_signatures")
     op.drop_index("ix_plugin_signing_policies_environment", table_name="plugin_signing_policies")
     op.drop_table("plugin_signing_policies")
     op.drop_table("plugin_trusted_issuers")
-    op.drop_index("ix_plugin_publisher_identities_subject", table_name="plugin_publisher_identities")
+    op.drop_index(
+        "ix_plugin_publisher_identities_subject", table_name="plugin_publisher_identities"
+    )
     op.drop_table("plugin_publisher_identities")
     op.drop_index("ix_plugin_publishers_publisher_id", table_name="plugin_publishers")
     op.drop_table("plugin_publishers")

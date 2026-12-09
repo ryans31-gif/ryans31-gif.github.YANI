@@ -3,7 +3,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from yani_backend.application.memory.schemas import (
     DocumentStatus,
@@ -15,6 +15,8 @@ from yani_backend.application.memory.schemas import (
 
 
 class MemorySuggestionCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     project_id: UUID
     conversation_id: UUID | None = None
     content: str = Field(min_length=1, max_length=20_000)
@@ -35,6 +37,8 @@ class MemorySuggestionResponse(BaseModel):
 
 
 class MemoryCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     project_id: UUID | None = None
     conversation_id: UUID | None = None
     title: str = Field(min_length=1, max_length=240)
@@ -75,16 +79,22 @@ class MemoryResponse(BaseModel):
 
 
 class MemoryUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     title: str | None = Field(default=None, min_length=1, max_length=240)
     content: str | None = Field(default=None, min_length=1, max_length=20_000)
     reason: str = Field(default="user_edit", max_length=240)
 
 
 class MemorySupersede(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     replacement_memory_id: UUID
 
 
 class MemorySearchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     project_id: UUID
     query: str = Field(min_length=1, max_length=2000)
     scope: MemoryScope | None = None
@@ -125,6 +135,8 @@ class MemorySearchResponse(BaseModel):
 
 
 class MemoryPolicyUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     project_id: UUID | None = None
     memory_enabled: bool | None = None
     session_only: bool | None = None
@@ -155,6 +167,8 @@ class MemoryPolicyResponse(BaseModel):
 
 
 class KnowledgeDocumentCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     project_id: UUID
     relative_path: str = Field(min_length=1, max_length=1000)
     filename: str | None = Field(default=None, max_length=500)
@@ -185,10 +199,14 @@ class KnowledgeDocumentResponse(BaseModel):
 
 
 class KnowledgeReindexRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     content: str = Field(min_length=1, max_length=2_000_000)
 
 
 class KnowledgeSearchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     project_id: UUID
     query: str = Field(min_length=1, max_length=2000)
     limit: int = Field(default=12, ge=1, le=100)

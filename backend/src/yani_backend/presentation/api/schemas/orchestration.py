@@ -3,7 +3,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from yani_backend.application.agents.schemas import (
     AgentCapability,
@@ -17,6 +17,8 @@ from yani_backend.application.agents.schemas import (
 
 
 class OrchestrationCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     project_id: UUID
     conversation_id: UUID | None = None
     title: str = Field(min_length=1, max_length=240)
@@ -60,6 +62,8 @@ class AgentResponse(BaseModel):
 
 
 class AgentPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     enabled: bool | None = None
     model_name: str | None = Field(default=None, min_length=1, max_length=160)
 
@@ -103,14 +107,20 @@ class ConflictResponse(BaseModel):
 
 
 class ConflictResolveRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     resolution: str = Field(min_length=1, max_length=4000)
 
 
 class OrchestrationChangeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     feedback: str = Field(min_length=1, max_length=4000)
 
 
 class TaskReassignRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     agent_id: UUID
 
 

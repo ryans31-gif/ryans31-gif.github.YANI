@@ -24,6 +24,7 @@ node_modules/
 *.tsbuildinfo
 coverage/
 test-results/
+playwright-report/
 .vite/
 frontend/dist/
 extension/dist/
@@ -63,3 +64,18 @@ postgres-data/
 *.tfvars
 !*.tfvars.example
 crash.log
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# JavaScript dependencies and builds
+node_modules/
+dist/
+build/
